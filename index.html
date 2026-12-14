@@ -592,6 +592,19 @@ body.admin-mode #btt{display:none!important}
               <div class="li"><span class="i">💼</span><div class="t"><strong>Wallet</strong><small>Store wallet</small></div><label class="sw"><input type="checkbox" id="gwWallet" onchange="saveGateways()"><span class="sw-sl"></span></label></div>
             </div>
             <div style="background:var(--fill);padding:14px;border-radius:12px;margin-top:14px">
+              <h4 style="font-size:14px;font-weight:700;margin-bottom:4px">🏪 Meray Payment Accounts (Customers yahan paisay bhejenge)</h4>
+              <p class="small mb">Yahan apna number / account likhein. Ye checkout par customers ko nazar aayega.</p>
+              <div class="fld"><label>📱 JazzCash Number</label><input id="accJazzNum" placeholder="03xx-xxxxxxx" inputmode="tel"></div>
+              <div class="fld"><label>JazzCash Account Title</label><input id="accJazzTitle" placeholder="Apka naam"></div>
+              <div class="fld"><label>💚 EasyPaisa Number</label><input id="accEasyNum" placeholder="03xx-xxxxxxx" inputmode="tel"></div>
+              <div class="fld"><label>EasyPaisa Account Title</label><input id="accEasyTitle" placeholder="Apka naam"></div>
+              <div class="fld"><label>🏦 Bank Name</label><input id="accBankName" placeholder="e.g. Meezan Bank"></div>
+              <div class="fld"><label>Bank Account Title</label><input id="accBankTitle" placeholder="Apka naam"></div>
+              <div class="fld"><label>Bank Account Number</label><input id="accBankNum" placeholder="Account #"></div>
+              <div class="fld"><label>IBAN</label><input id="accBankIban" placeholder="PK.."></div>
+              <button class="btn btn-p btn-sm" onclick="saveGatewayAccounts()">💾 Save My Accounts</button>
+            </div>
+            <div style="background:var(--fill);padding:14px;border-radius:12px;margin-top:14px">
               <h4 style="font-size:14px;font-weight:700;margin-bottom:10px">⚙️ Gateway Settings</h4>
               <div class="fld"><label>COD Surcharge (Rs)</label><input id="gwCODFee" type="number" value="0"></div>
               <div class="fld"><label>Card Processing Fee (%)</label><input id="gwCardFee" type="number" value="2.5" step="0.1"></div>
@@ -890,22 +903,11 @@ let lastOrderCount = orders.length;
 let pendingNewOrder = null;
 
 function save(){
-  localStorage.setItem('sn_set',JSON.stringify(settings));
-  localStorage.setItem('sn_cats',JSON.stringify(categories));
-  localStorage.setItem('sn_prods',JSON.stringify(products));
-  localStorage.setItem('sn_cart',JSON.stringify(cart));
-  localStorage.setItem('sn_wish',JSON.stringify(wishlist));
-  localStorage.setItem('sn_orders',JSON.stringify(orders));
-  localStorage.setItem('sn_revs',JSON.stringify(reviews));
-  localStorage.setItem('sn_coup',JSON.stringify(coupons));
-  localStorage.setItem('sn_notif',JSON.stringify(notifs));
-  localStorage.setItem('sn_anotif',JSON.stringify(adminNotifs));
-  localStorage.setItem('sn_act',JSON.stringify(activityLog));
-  localStorage.setItem('sn_loginh',JSON.stringify(loginHistory));
-  localStorage.setItem('sn_inbox',JSON.stringify(inbox));
-  localStorage.setItem('sn_users',JSON.stringify(users));
-  localStorage.setItem('sn_curuser',JSON.stringify(currentUser));
-  localStorage.setItem('sn_txn',JSON.stringify(transactions));
+  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){console.warn('save failed',k,e&&e.name);}};
+  put('sn_set',settings); put('sn_cats',categories); put('sn_prods',products); put('sn_cart',cart);
+  put('sn_wish',wishlist); put('sn_orders',orders); put('sn_revs',reviews); put('sn_coup',coupons);
+  put('sn_notif',notifs); put('sn_anotif',adminNotifs); put('sn_act',activityLog); put('sn_loginh',loginHistory);
+  put('sn_inbox',inbox); put('sn_users',users); put('sn_curuser',currentUser); put('sn_txn',transactions);
 }
 function logAct(a){activityLog.unshift({id:Date.now(),action:escapeHtml(a),date:new Date().toLocaleString()});if(activityLog.length>100)activityLog=activityLog.slice(0,100);save();}
 function stars(r){const f=Math.floor(r),h=r-f>=.5?1:0;return '★'.repeat(f)+(h?'⯪':'')+'☆'.repeat(5-f-h);}
@@ -1241,8 +1243,9 @@ function openCheckout(){
     document.getElementById('coName').value = currentUser.name;
     document.getElementById('coPhone').value = currentUser.phone || '';
   }
-  selectedPayment = 'cod';
+  selectedPayment = settings.gateways.cod ? 'cod' : (Object.keys(PAYMENT_METHODS).find(k=>settings.gateways[k]) || 'cod');
   renderPaymentMethods();
+  renderPaymentDetails();
   updateCheckoutTotals();
   openSheet('checkoutSheet');
 }
@@ -1284,25 +1287,45 @@ function renderPaymentDetails(){
       </div>`;
   } else if(selectedPayment==='jazz' || selectedPayment==='easy'){
     const name = selectedPayment==='jazz'?'JazzCash':'EasyPaisa';
-    el.innerHTML = `
+    const acc = payAcc()[selectedPayment];
+    const sub = cartTotal(), ship = shipFor(currentCity(), sub);
+    if(!acc.num){
+      el.innerHTML = `<div class="pay-form"><p style="font-size:13px;color:var(--red)">⚠️ ${name} abhi available nahi hai. Koi aur payment method chunein ya store se rabta karein.</p></div>`;
+    } else {
+      el.innerHTML = `
       <div class="pay-form">
-        <p style="font-size:13px;margin-bottom:10px">Enter your ${name} mobile account number</p>
-        <div class="fld"><label>Mobile Number</label><input id="walletNum" placeholder="03xx-xxxxxxx" maxlength="12"></div>
-        <p class="small">You'll receive a confirmation code on your phone after placing the order.</p>
-      </div>`;
-  } else if(selectedPayment==='bank'){
-    el.innerHTML = `
-      <div class="pay-form">
-        <p style="font-size:13px;font-weight:600;margin-bottom:8px">Bank Transfer Details</p>
-        <div style="font-size:12px;line-height:1.8;background:var(--bg2);padding:12px;border-radius:8px">
-          <div><b>Bank:</b> Meezan Bank</div>
-          <div><b>Account Title:</b> ShopMart Pvt Ltd</div>
-          <div><b>Account #:</b> 01234567890123</div>
-          <div><b>IBAN:</b> PK36MEZN0001234567890123</div>
+        <p style="font-size:13px;font-weight:700;margin-bottom:8px">Step 1: Is ${name} account par payment bhejein</p>
+        <div style="font-size:13px;line-height:1.9;background:var(--bg2);padding:12px;border-radius:8px">
+          <div><b>${name} Number:</b> <span style="font-family:monospace;font-weight:800;font-size:15px">${escapeHtml(acc.num)}</span>
+            <button type="button" onclick="copyText('${escapeHtml(acc.num).replace(/'/g,'')}')" style="margin-left:6px;background:var(--fill);padding:3px 10px;border-radius:50px;font-size:11px;font-weight:700">📋 Copy</button></div>
+          ${acc.title?`<div><b>Account Title:</b> ${escapeHtml(acc.title)}</div>`:''}
+          <div><b>Amount:</b> <span id="payAmtHint">${fmt(sub+ship)}</span></div>
         </div>
-        <p class="small mt">Share payment screenshot on WhatsApp after transfer</p>
-        <div class="fld"><label>Transaction Reference #</label><input id="bankRef" placeholder="e.g. TXN123456"></div>
+        <p style="font-size:13px;font-weight:700;margin:12px 0 8px">Step 2: Payment ki details likhein</p>
+        <div class="fld"><label>Aapka ${name} Number (jis se payment ki)</label><input id="walletNum" placeholder="03xx-xxxxxxx" inputmode="tel"></div>
+        <div class="fld"><label>Transaction ID (TID)</label><input id="walletTxn" placeholder="e.g. 12345678901"></div>
+        <p class="small">Payment verify hone ke baad order confirm kar diya jayega.</p>
       </div>`;
+    }
+  } else if(selectedPayment==='bank'){
+    const b = payAcc().bank;
+    if(!b.acc && !b.iban){
+      el.innerHTML = `<div class="pay-form"><p style="font-size:13px;color:var(--red)">⚠️ Bank Transfer abhi available nahi hai. Koi aur payment method chunein ya store se rabta karein.</p></div>`;
+    } else {
+      el.innerHTML = `
+      <div class="pay-form">
+        <p style="font-size:13px;font-weight:700;margin-bottom:8px">Step 1: Is bank account mein payment bhejein</p>
+        <div style="font-size:12px;line-height:1.8;background:var(--bg2);padding:12px;border-radius:8px">
+          ${b.bank?`<div><b>Bank:</b> ${escapeHtml(b.bank)}</div>`:''}
+          ${b.title?`<div><b>Account Title:</b> ${escapeHtml(b.title)}</div>`:''}
+          ${b.acc?`<div><b>Account #:</b> <span style="font-family:monospace">${escapeHtml(b.acc)}</span></div>`:''}
+          ${b.iban?`<div><b>IBAN:</b> <span style="font-family:monospace">${escapeHtml(b.iban)}</span></div>`:''}
+        </div>
+        <p style="font-size:13px;font-weight:700;margin:12px 0 8px">Step 2: Payment ki details likhein</p>
+        <div class="fld"><label>Transaction Reference #</label><input id="bankRef" placeholder="e.g. TXN123456"></div>
+        <p class="small mt">Payment ka screenshot WhatsApp par bhi bhej dein.</p>
+      </div>`;
+    }
   } else if(selectedPayment==='wallet'){
     const bal = currentUser ? (currentUser.wallet||0) : 0;
     el.innerHTML = `<div class="pay-form"><p style="font-size:13px">Your wallet balance: <b>${fmt(bal)}</b></p>${bal < cartTotal()+200 ? '<p class="small" style="color:var(--red);margin-top:6px">⚠️ Insufficient balance</p>' : '<p class="small" style="color:var(--green);margin-top:6px">✓ Sufficient balance</p>'}</div>`;
@@ -1310,6 +1333,7 @@ function renderPaymentDetails(){
     el.innerHTML = `<div class="pay-form"><p style="font-size:13px">Pay with cash when your order arrives. Please keep exact amount ready.</p>${settings.codFee>0?`<p class="small" style="color:var(--orange);margin-top:6px">COD fee: ${fmt(settings.codFee)}</p>`:''}</div>`;
   }
 }
+function copyText(t){try{navigator.clipboard.writeText(t).then(()=>toast('✓ Copied','success')).catch(()=>toast('Copy nahi hua','error'));}catch(e){toast('Copy nahi hua','error');}}
 function formatCardNum(el){
   let v = el.value.replace(/\D/g,'').slice(0,16);
   v = v.match(/.{1,4}/g)?.join(' ') || v;
@@ -1333,6 +1357,7 @@ function updateCheckoutTotals(){
   document.getElementById('coShip').textContent = ship ? fmt(ship) : 'Free';
   document.getElementById('coFee').textContent = fee ? fmt(fee) : fmt(0);
   document.getElementById('coTot').textContent = fmt(sub+ship+fee);
+  const ph = document.getElementById('payAmtHint'); if(ph) ph.textContent = fmt(sub+ship+fee);
 }
 
 function placeOrder(){
@@ -1357,11 +1382,21 @@ function placeOrder(){
     paymentData.cardMask = maskCard(num);
     // CVV NOT stored
   } else if(selectedPayment==='jazz'||selectedPayment==='easy'){
-    const wnum = document.getElementById('walletNum')?.value||'';
-    if(!validatePhone(wnum)){toast('Invalid wallet number','error');return}
+    if(!payAcc()[selectedPayment].num){toast('Ye payment method abhi available nahi','error');return}
+    const wnum = (document.getElementById('walletNum')?.value||'').trim();
+    const wtxn = (document.getElementById('walletTxn')?.value||'').trim();
+    if(!validatePhone(wnum)){toast('Apna account number likhein','error');return}
+    if(wtxn.length<4){toast('Transaction ID likhein','error');return}
     paymentData.walletNum = wnum;
+    paymentData.senderTxn = wtxn;
+    paymentData.paidTo = payAcc()[selectedPayment].num;
   } else if(selectedPayment==='bank'){
-    paymentData.ref = document.getElementById('bankRef')?.value||'';
+    const b = payAcc().bank;
+    if(!b.acc && !b.iban){toast('Bank Transfer abhi available nahi','error');return}
+    const ref = (document.getElementById('bankRef')?.value||'').trim();
+    if(ref.length<4){toast('Transaction Reference likhein','error');return}
+    paymentData.ref = ref;
+    paymentData.paidTo = b.iban || b.acc;
   }
   
   const sub = cartTotal();
@@ -1374,7 +1409,7 @@ function placeOrder(){
   
   // Simulate payment processing
   toast('⏳ Processing payment...','');
-  setTimeout(()=>{
+  setTimeout(()=>{ try{
     const trackingId = 'SM-' + Math.random().toString(36).substr(2,6).toUpperCase();
     const txnId = 'TXN' + Date.now().toString().slice(-10);
     const order = {
@@ -1382,7 +1417,7 @@ function placeOrder(){
       items: cart.map(c=>({name:c.name+(c.v?' ('+c.v+')':''),qty:c.qty,price:c.price})),
       subtotal:sub, shipping:ship, fee, total,
       payment: {method:selectedPayment, methodName:PAYMENT_METHODS[selectedPayment].name, txnId, ...paymentData},
-      status:'pending', paymentStatus:'paid',
+      status:'pending', paymentStatus:(selectedPayment==='cod'?'cod':(['jazz','easy','bank'].includes(selectedPayment)?'verify':'paid')),
       deliveryDate: new Date(Date.now()+86400000*((settings.fx&&+settings.fx.delDays)||3)).toLocaleDateString(),
       timeline: [{status:'pending', date:new Date().toLocaleString()}],
       date: new Date().toLocaleString('en-PK',{dateStyle:'medium',timeStyle:'short'}),
@@ -1405,6 +1440,7 @@ function placeOrder(){
     updateNotifBadge();
     lastOrderCount = orders.length;
     setTimeout(()=>{ showTrackingModal(order); }, 300);
+  }catch(err){ console.error(err); toast('Order place nahi hua: '+(err&&err.message||'error'),'error'); }
   }, 800);
 }
 function showConfetti(){
@@ -1495,7 +1531,7 @@ function openInvoice(id){
       <div style="font-size:22px;font-weight:900;letter-spacing:2px;margin:4px 0;font-family:monospace">${o.trackingId||'—'}</div>
     </div>
     <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span class="small">#${o.id.toString().slice(-6)}</span><span class="pill p-${colors[o.status]}">${stLabel(o.status).toUpperCase()}</span></div>
-    <div style="font-size:12px;line-height:1.7;margin-bottom:12px"><b>Customer:</b> ${o.customer}<br><b>Phone:</b> ${o.phone}<br><b>Address:</b> ${o.address}<br><b>Payment:</b> ${o.payment?.methodName||'—'}<br><b>Date:</b> ${o.date}</div>
+    <div style="font-size:12px;line-height:1.7;margin-bottom:12px"><b>Customer:</b> ${o.customer}<br><b>Phone:</b> ${o.phone}<br><b>Address:</b> ${o.address}<br><b>Payment:</b> ${o.payment?.methodName||'—'}${o.payment&&o.payment.walletNum?'<br><b>Customer ka number:</b> '+escapeHtml(o.payment.walletNum):''}${o.payment&&o.payment.senderTxn?'<br><b>Customer TID:</b> '+escapeHtml(o.payment.senderTxn):''}${o.payment&&o.payment.ref?'<br><b>Bank Ref:</b> '+escapeHtml(o.payment.ref):''}${o.paymentStatus==='verify'?'<br><b style="color:var(--orange)">⚠️ Payment verify karein</b>':''}<br><b>Date:</b> ${o.date}</div>
     <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th></tr></thead><tbody>
     ${o.items.map(i=>`<tr><td>${escapeHtml(i.name)}</td><td>${i.qty}</td><td>${fmt(i.price*i.qty)}</td></tr>`).join('')}
     </tbody></table>
@@ -2277,6 +2313,29 @@ function loadGateways(){
   document.getElementById('gwWallet').checked = settings.gateways.wallet;
   document.getElementById('gwCODFee').value = settings.codFee || 0;
   document.getElementById('gwCardFee').value = settings.cardFee || 2.5;
+  const a = payAcc();
+  const set = (id,v)=>{const el=document.getElementById(id); if(el) el.value = v||'';};
+  set('accJazzNum',a.jazz.num); set('accJazzTitle',a.jazz.title);
+  set('accEasyNum',a.easy.num); set('accEasyTitle',a.easy.title);
+  set('accBankName',a.bank.bank); set('accBankTitle',a.bank.title); set('accBankNum',a.bank.acc); set('accBankIban',a.bank.iban);
+}
+/* Store's own receiving accounts (set by admin, shown to customers at checkout) */
+function payAcc(){
+  const a = settings.payAcc || {};
+  return {
+    jazz:Object.assign({num:'',title:''}, a.jazz),
+    easy:Object.assign({num:'',title:''}, a.easy),
+    bank:Object.assign({bank:'',title:'',acc:'',iban:''}, a.bank)
+  };
+}
+function saveGatewayAccounts(){
+  const v = id => (document.getElementById(id).value||'').trim();
+  settings.payAcc = {
+    jazz:{num:v('accJazzNum'), title:v('accJazzTitle')},
+    easy:{num:v('accEasyNum'), title:v('accEasyTitle')},
+    bank:{bank:v('accBankName'), title:v('accBankTitle'), acc:v('accBankNum'), iban:v('accBankIban')}
+  };
+  save(); toast('✓ Aap ke accounts save ho gaye','success');
 }
 function saveGateways(){
   settings.gateways = {
