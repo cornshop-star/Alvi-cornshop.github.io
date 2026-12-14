@@ -384,6 +384,7 @@ body.admin-mode #btt{display:none!important}
           <button class="admin-menu-btn" onclick="adminTab('editor',this)"><span class="icon">🎨</span><span class="label">Site Editor</span></button>
           <button class="admin-menu-btn" onclick="adminTab('bg',this)"><span class="icon">🖼️</span><span class="label">Background</span></button>
           <button class="admin-menu-btn" onclick="adminTab('paygateways',this)"><span class="icon">💳</span><span class="label">Pay Gateways</span></button>
+          <button class="admin-menu-btn" onclick="adminTab('couriers',this)"><span class="icon">🚚</span><span class="label">Couriers</span></button>
           <button class="admin-menu-btn" onclick="adminTab('security',this)"><span class="icon">🔒</span><span class="label">Security</span></button>
           <button class="admin-menu-btn" onclick="adminTab('settings',this)"><span class="icon">⚙️</span><span class="label">Settings</span></button>
                     <h3>Pro Tools</h3>
@@ -706,6 +707,20 @@ body.admin-mode #btt{display:none!important}
               <button class="btn btn-p btn-sm" onclick="saveRules()">💾 Save</button></div>
             <div class="prbox"><h4>🚫 Blocked customers</h4><div id="ruBlocked"></div></div>
           </div>
+          <div id="tab-couriers" class="hidden">
+            <h2>🚚 Couriers</h2>
+            <p class="small mb">Customer order dete waqt in mein se courier chunega. Price aur ON/OFF yahan se control karein.</p>
+            <div id="courierList"></div>
+            <div style="background:var(--fill);padding:14px;border-radius:12px;margin-top:14px">
+              <h4 style="font-size:14px;font-weight:700;margin-bottom:10px">➕ Naya Courier</h4>
+              <div class="fld"><label>Courier ka naam</label><input id="newCourierName" placeholder="e.g. TCS"></div>
+              <div class="fld"><label>Delivery Charges (Rs)</label><input id="newCourierPrice" type="number" min="0" placeholder="250"></div>
+              <button class="btn btn-p btn-sm" onclick="addCourier()">Add Courier</button>
+            </div>
+            <div style="background:var(--fill);padding:14px;border-radius:12px;margin-top:14px">
+              <div class="list" style="margin-bottom:0"><div class="li"><span class="i">🎁</span><div class="t"><strong>Free shipping rule</strong><small>Free shipping limit se upar ke orders par courier charges maaf</small></div><label class="sw"><input type="checkbox" id="courierFreeShip" onchange="saveCourierRule()"><span class="sw-sl"></span></label></div></div>
+            </div>
+          </div>
           <div id="tab-fx" class="hidden"><h2>⚡ Store Features</h2><div id="fxBody"></div></div>
           <div id="tab-tools" class="hidden"><h2>🧰 Admin Tools</h2><div id="toolsBody"></div></div>
         </main>
@@ -745,6 +760,7 @@ body.admin-mode #btt{display:none!important}
   <div class="fld" id="coCityWrap" style="display:none"><label>City</label><select id="coCity" onchange="updateCheckoutTotals()"></select></div>
   <div class="fld"><label>Address</label><textarea id="coAddr" rows="2"></textarea></div>
   <div class="fld"><label>Note</label><textarea id="coNote" rows="2"></textarea></div>
+  <div id="courierBox"></div>
   <h3 style="font-size:14px;font-weight:700;margin:16px 0 10px">💳 Payment Method</h3>
   <div id="paymentMethods"></div>
   <div id="payDetails"></div>
@@ -1244,6 +1260,8 @@ function openCheckout(){
     document.getElementById('coPhone').value = currentUser.phone || '';
   }
   selectedPayment = settings.gateways.cod ? 'cod' : (Object.keys(PAYMENT_METHODS).find(k=>settings.gateways[k]) || 'cod');
+  selectedCourier = null;
+  renderCheckoutCouriers();
   renderPaymentMethods();
   renderPaymentDetails();
   updateCheckoutTotals();
@@ -1288,7 +1306,7 @@ function renderPaymentDetails(){
   } else if(selectedPayment==='jazz' || selectedPayment==='easy'){
     const name = selectedPayment==='jazz'?'JazzCash':'EasyPaisa';
     const acc = payAcc()[selectedPayment];
-    const sub = cartTotal(), ship = shipFor(currentCity(), sub);
+    const sub = cartTotal(), ship = shipCost(sub);
     if(!acc.num){
       el.innerHTML = `<div class="pay-form"><p style="font-size:13px;color:var(--red)">⚠️ ${name} abhi available nahi hai. Koi aur payment method chunein ya store se rabta karein.</p></div>`;
     } else {
@@ -1333,6 +1351,89 @@ function renderPaymentDetails(){
     el.innerHTML = `<div class="pay-form"><p style="font-size:13px">Pay with cash when your order arrives. Please keep exact amount ready.</p>${settings.codFee>0?`<p class="small" style="color:var(--orange);margin-top:6px">COD fee: ${fmt(settings.codFee)}</p>`:''}</div>`;
   }
 }
+/* ===== COURIERS ===== */
+let selectedCourier = null;
+function getCouriers(){
+  if(!Array.isArray(settings.couriers)){
+    settings.couriers = [
+      {id:'tcs',name:'TCS',price:250,enabled:true},
+      {id:'leopards',name:'Leopards',price:200,enabled:true},
+      {id:'mnp',name:'M&P',price:220,enabled:true},
+      {id:'trax',name:'Trax',price:200,enabled:true},
+      {id:'postex',name:'PostEx',price:180,enabled:true}
+    ];
+  }
+  return settings.couriers;
+}
+function activeCouriers(){ return getCouriers().filter(c=>c.enabled); }
+function currentCourier(){
+  const list = activeCouriers(); if(!list.length) return null;
+  return list.find(c=>c.id===selectedCourier) || list[0];
+}
+function courierFree(sub){ return settings.courierFreeShip!==false && sub >= settings.freeShip; }
+function shipCost(sub){
+  const c = currentCourier();
+  if(!c) return shipFor(currentCity(), sub);
+  return courierFree(sub) ? 0 : (Number(c.price)||0);
+}
+function renderCheckoutCouriers(){
+  const box = document.getElementById('courierBox'); if(!box) return;
+  const list = activeCouriers();
+  if(!list.length){ box.innerHTML=''; return; }
+  const cur = currentCourier(); selectedCourier = cur.id;
+  const sub = cartTotal();
+  box.innerHTML = '<h3 style="font-size:14px;font-weight:700;margin:16px 0 10px">🚚 Courier Select Karein</h3>' + list.map(c=>`
+    <div class="pay-method ${c.id===selectedCourier?'selected':''}" onclick="selectCourier('${c.id}')">
+      <div class="icon">🚚</div>
+      <div class="info"><strong>${escapeHtml(c.name)}</strong><small>${courierFree(sub)?'FREE delivery':'Delivery: '+fmt(c.price)}</small></div>
+      <div class="check">${c.id===selectedCourier?'✓':''}</div>
+    </div>`).join('');
+}
+function selectCourier(id){
+  selectedCourier = id;
+  renderCheckoutCouriers();
+  updateCheckoutTotals();
+}
+function renderCourierAdmin(){
+  const el = document.getElementById('courierList'); if(!el) return;
+  const list = getCouriers();
+  el.innerHTML = list.length ? list.map((c,i)=>`
+    <div class="prbox" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="font-size:22px">🚚</span>
+        <input value="${escapeHtml(c.name)}" onchange="updateCourier(${i},'name',this.value)" style="flex:1;padding:9px 11px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;font-weight:700;color:var(--text)">
+        <label class="sw"><input type="checkbox" ${c.enabled?'checked':''} onchange="updateCourier(${i},'enabled',this.checked)"><span class="sw-sl"></span></label>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="small" style="min-width:90px">Price (Rs)</span>
+        <input type="number" min="0" value="${Number(c.price)||0}" onchange="updateCourier(${i},'price',this.value)" style="flex:1;padding:9px 11px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;color:var(--text)">
+        <button class="btn btn-s btn-sm" style="color:var(--red)" onclick="deleteCourier(${i})">🗑</button>
+      </div>
+      <p class="small" style="margin-top:6px;color:${c.enabled?'var(--green)':'var(--text3)'}">${c.enabled?'● ON — customers ko nazar aata hai':'○ OFF — customers ko nahi dikhta'}</p>
+    </div>`).join('') : '<p class="small text-c" style="padding:14px">Koi courier nahi. Neeche se add karein.</p>';
+  const fs = document.getElementById('courierFreeShip'); if(fs) fs.checked = settings.courierFreeShip!==false;
+}
+function updateCourier(i,field,val){
+  const c = getCouriers()[i]; if(!c) return;
+  if(field==='name'){ val = String(val||'').trim(); if(!val){toast('Naam khali nahi ho sakta','error'); renderCourierAdmin(); return;} }
+  if(field==='price') val = Math.max(0, Number(val)||0);
+  c[field] = val; save(); renderCourierAdmin(); toast('✓ Saved','success');
+}
+function addCourier(){
+  const name = (document.getElementById('newCourierName').value||'').trim();
+  const price = Math.max(0, Number(document.getElementById('newCourierPrice').value)||0);
+  if(!name){toast('Courier ka naam likhein','error');return}
+  getCouriers().push({id:'c'+Date.now().toString(36),name,price,enabled:true});
+  document.getElementById('newCourierName').value=''; document.getElementById('newCourierPrice').value='';
+  save(); renderCourierAdmin(); toast('✓ Courier add ho gaya','success');
+}
+function deleteCourier(i){
+  const c = getCouriers()[i]; if(!c) return;
+  if(!confirm(c.name+' delete karna hai?')) return;
+  getCouriers().splice(i,1); save(); renderCourierAdmin(); toast('Deleted');
+}
+function saveCourierRule(){ settings.courierFreeShip = document.getElementById('courierFreeShip').checked; save(); toast('✓ Saved','success'); }
+
 function copyText(t){try{navigator.clipboard.writeText(t).then(()=>toast('✓ Copied','success')).catch(()=>toast('Copy nahi hua','error'));}catch(e){toast('Copy nahi hua','error');}}
 function formatCardNum(el){
   let v = el.value.replace(/\D/g,'').slice(0,16);
@@ -1348,7 +1449,7 @@ function formatExpiry(el){
 }
 function updateCheckoutTotals(){
   const sub = cartTotal();
-  const ship = shipFor(currentCity(), sub);
+  const ship = shipCost(sub);
   let fee = 0;
   if(selectedPayment==='cod') fee = settings.codFee || 0;
   else if(selectedPayment==='card') fee = Math.round(sub * ((settings.cardFee||2.5)/100));
@@ -1400,7 +1501,7 @@ function placeOrder(){
   }
   
   const sub = cartTotal();
-  const ship = shipFor(currentCity(), sub);
+  const ship = shipCost(sub);
   let fee = 0;
   if(selectedPayment==='cod') fee = settings.codFee || 0;
   else if(selectedPayment==='card') fee = Math.round(sub * ((settings.cardFee||2.5)/100));
@@ -1415,7 +1516,7 @@ function placeOrder(){
     const order = {
       id: Date.now(), trackingId, customer:escapeHtml(name), phone, address:escapeHtml(addr), city:currentCity(), note:escapeHtml(note),
       items: cart.map(c=>({name:c.name+(c.v?' ('+c.v+')':''),qty:c.qty,price:c.price})),
-      subtotal:sub, shipping:ship, fee, total,
+      subtotal:sub, shipping:ship, fee, total, courier:(currentCourier()||{}).name||'', courierFee:ship,
       payment: {method:selectedPayment, methodName:PAYMENT_METHODS[selectedPayment].name, txnId, ...paymentData},
       status:'pending', paymentStatus:(selectedPayment==='cod'?'cod':(['jazz','easy','bank'].includes(selectedPayment)?'verify':'paid')),
       deliveryDate: new Date(Date.now()+86400000*((settings.fx&&+settings.fx.delDays)||3)).toLocaleDateString(),
@@ -1531,7 +1632,7 @@ function openInvoice(id){
       <div style="font-size:22px;font-weight:900;letter-spacing:2px;margin:4px 0;font-family:monospace">${o.trackingId||'—'}</div>
     </div>
     <div style="display:flex;justify-content:space-between;margin-bottom:12px"><span class="small">#${o.id.toString().slice(-6)}</span><span class="pill p-${colors[o.status]}">${stLabel(o.status).toUpperCase()}</span></div>
-    <div style="font-size:12px;line-height:1.7;margin-bottom:12px"><b>Customer:</b> ${o.customer}<br><b>Phone:</b> ${o.phone}<br><b>Address:</b> ${o.address}<br><b>Payment:</b> ${o.payment?.methodName||'—'}${o.payment&&o.payment.walletNum?'<br><b>Customer ka number:</b> '+escapeHtml(o.payment.walletNum):''}${o.payment&&o.payment.senderTxn?'<br><b>Customer TID:</b> '+escapeHtml(o.payment.senderTxn):''}${o.payment&&o.payment.ref?'<br><b>Bank Ref:</b> '+escapeHtml(o.payment.ref):''}${o.paymentStatus==='verify'?'<br><b style="color:var(--orange)">⚠️ Payment verify karein</b>':''}<br><b>Date:</b> ${o.date}</div>
+    <div style="font-size:12px;line-height:1.7;margin-bottom:12px"><b>Customer:</b> ${o.customer}<br><b>Phone:</b> ${o.phone}<br><b>Address:</b> ${o.address}<br><b>Courier:</b> ${escapeHtml(o.courier||'—')}<br><b>Payment:</b> ${o.payment?.methodName||'—'}${o.payment&&o.payment.walletNum?'<br><b>Customer ka number:</b> '+escapeHtml(o.payment.walletNum):''}${o.payment&&o.payment.senderTxn?'<br><b>Customer TID:</b> '+escapeHtml(o.payment.senderTxn):''}${o.payment&&o.payment.ref?'<br><b>Bank Ref:</b> '+escapeHtml(o.payment.ref):''}${o.paymentStatus==='verify'?'<br><b style="color:var(--orange)">⚠️ Payment verify karein</b>':''}<br><b>Date:</b> ${o.date}</div>
     <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th></tr></thead><tbody>
     ${o.items.map(i=>`<tr><td>${escapeHtml(i.name)}</td><td>${i.qty}</td><td>${fmt(i.price*i.qty)}</td></tr>`).join('')}
     </tbody></table>
@@ -1665,7 +1766,7 @@ function adminLogout(){
   go('home');
 }
 function adminTab(tab, btn){
-  const tabs = ['dash','features','prod','cat','orders','payments','reviews','coupons','customers','visitors','inbox','activity','editor','bg','paygateways','security','settings','display','inventory','reports','rules','fx','tools'];
+  const tabs = ['dash','features','prod','cat','orders','payments','reviews','coupons','customers','visitors','inbox','activity','editor','bg','paygateways','couriers','security','settings','display','inventory','reports','rules','fx','tools'];
   tabs.forEach(t=>{ const el = document.getElementById('tab-'+t); if(el) el.classList.toggle('hidden', t!==tab); });
   document.querySelectorAll('.admin-menu-btn').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
@@ -1684,6 +1785,7 @@ function adminTab(tab, btn){
   if(tab==='editor') loadEditor();
   if(tab==='bg') loadBgSettings();
   if(tab==='paygateways') loadGateways();
+  if(tab==='couriers') renderCourierAdmin();
   if(tab==='security') renderSecurity();
   if(tab==='settings') loadSettings();
   if(tab==='display') loadDisplay();
@@ -1795,7 +1897,7 @@ function renderAdminOrders(){
     return o.customer.toLowerCase().includes(q) || (o.trackingId && o.trackingId.toLowerCase().includes(q)) || o.phone.includes(q) || (o.courierCode && o.courierCode.toLowerCase().includes(q)) || (o.city && o.city.toLowerCase().includes(q));
   }).slice().reverse();
   document.getElementById('adminOrdBody').innerHTML = list.length ? list.map(o=>`<tr>
-    <td><b style="font-family:monospace;color:var(--brand)">${o.trackingId||'—'}</b>${o.courierCode?`<br><small class="small">🚚 ${escapeHtml(o.courier||'')} ${escapeHtml(o.courierCode)}</small>`:''}</td>
+    <td><b style="font-family:monospace;color:var(--brand)">${o.trackingId||'—'}</b>${o.courierCode?`<br><small class="small">🚚 ${escapeHtml(o.courier||'')} ${escapeHtml(o.courierCode)}</small>`:(o.courier?`<br><small class="small">🚚 ${escapeHtml(o.courier)}</small>`:'')}</td>
     <td>${escapeHtml(o.customer)}<br><small class="small">${o.phone}</small>${lateTag(o)}${o.adminNote?`<br><small class="small">📝 ${o.adminNote}</small>`:''}</td>
     <td><span class="pill p-b">${o.payment?.methodName||'COD'}</span></td>
     <td><b>${fmt(o.total)}</b></td>
