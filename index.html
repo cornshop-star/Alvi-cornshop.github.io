@@ -956,6 +956,7 @@ function cloudPush(){
   });
   const ids = new Set(orders.map(o=>String(o.id)));
   Object.keys(_cSig).forEach(id=>{ if(!ids.has(id)){ fetch(_cu('orders/'+id),{method:'DELETE'}).then(r=>{ if(r.ok) delete _cSig[id]; }).catch(()=>{}); } });
+  try{ clearTimeout(window._cpt); window._cpt=setTimeout(catalogPush,1500); }catch(e){}
 }
 function cloudMerge(remote, asAdmin){
   if(!remote) return false;
@@ -996,6 +997,67 @@ async function cloudPull(){
   }catch(e){ console.warn('cloud pull',e); }
   _cBusy = false;
 }
+
+/* ===== CLOUD STORE SYNC: products, categories, settings, coupons =====
+   Admin ki tabdeeli Firebase mein jati hai, baqi sab browsers 5 sec mein utha lete hain. */
+var _catSig = '', _catReady = false, _catBusy = false;
+function _isAdminOpen(){ var p=document.getElementById('adminPanel'); return !!(p && !p.classList.contains('hidden')); }
+function _catPack(){
+  var prods = {}; products.forEach(function(p){ prods['p'+p.id] = JSON.stringify(p); });
+  return { settings:JSON.stringify(settings), categories:JSON.stringify(categories), coupons:JSON.stringify(coupons), products:prods };
+}
+function catalogPush(){
+  if(!cloudOn() || !_catReady || !_isAdminOpen()) return;
+  var pack = _catPack(), sig = JSON.stringify(pack);
+  if(sig === _catSig) return;
+  var v = Date.now(); pack._v = v;
+  try{ localStorage.setItem('sn_catv', v); }catch(e){}
+  fetch(_cu('store'),{method:'PUT',body:JSON.stringify(pack)}).then(function(r){
+    if(r.ok){ _catSig = sig; } else { console.warn('store push failed', r.status); }
+  }).catch(function(){});
+}
+function _catApply(d){
+  var keepSubs = settings.subs;
+  var ns = d.settings ? JSON.parse(d.settings) : settings;
+  if(keepSubs) ns.subs = keepSubs;
+  if(!ns.editor) ns.editor = {};
+  settings = ns;
+  if(d.categories) categories = JSON.parse(d.categories);
+  if(d.coupons) coupons = JSON.parse(d.coupons); else coupons = [];
+  products = Object.keys(d.products||{}).map(function(k){ var p = JSON.parse(d.products[k]); if(!p.images) p.images = []; return p; }).sort(function(a,b){ return a.id-b.id; });
+  try{
+    localStorage.setItem('sn_set',JSON.stringify(settings)); localStorage.setItem('sn_cats',JSON.stringify(categories));
+    localStorage.setItem('sn_prods',JSON.stringify(products)); localStorage.setItem('sn_coup',JSON.stringify(coupons));
+  }catch(e){}
+  _catSig = JSON.stringify(_catPack());
+  try{ applySettings(); }catch(e){}
+  try{ renderCats(); }catch(e){}
+  try{ renderProducts(); }catch(e){}
+  try{ applyFx(); }catch(e){}
+  try{ if(localStorage.getItem('sn_lang')==='ur') applyLang(); }catch(e){}
+  if(_isAdminOpen()){ try{ renderAdminProd(); }catch(e){} try{ renderAdminCats(); }catch(e){} try{ renderAdminCoup(); }catch(e){} }
+}
+async function catalogPull(){
+  if(!cloudOn() || _catBusy) return; _catBusy = true;
+  try{
+    var rv = await (await fetch(_cu('store/_v'))).json();
+    var lv = +localStorage.getItem('sn_catv') || 0;
+    if(rv === null){
+      _catReady = true;               // cloud khali hai: admin ka data pehli dafa upload hoga
+      if(_isAdminOpen()) catalogPush();
+    } else if(rv > lv){
+      var d = await (await fetch(_cu('store'))).json();
+      if(d){ _catApply(d); localStorage.setItem('sn_catv', rv); }
+      _catReady = true;
+    } else {
+      if(!_catSig) _catSig = JSON.stringify(_catPack());
+      _catReady = true;
+    }
+  }catch(e){ console.warn('store pull', e); }
+  _catBusy = false;
+}
+
+if(cloudOn()){ setInterval(catalogPull, 5000); setTimeout(catalogPull, 500); setInterval(catalogPush, 10000); }
 if(cloudOn()){ setInterval(cloudPull, 4000); setTimeout(cloudPull, 800); setInterval(cloudPush, 10000); }
 function logAct(a){activityLog.unshift({id:Date.now(),action:escapeHtml(a),date:new Date().toLocaleString()});if(activityLog.length>100)activityLog=activityLog.slice(0,100);save();}
 function stars(r){const f=Math.floor(r),h=r-f>=.5?1:0;return '★'.repeat(f)+(h?'⯪':'')+'☆'.repeat(5-f-h);}
