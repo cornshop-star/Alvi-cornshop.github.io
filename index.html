@@ -2918,6 +2918,15 @@ updateActiveOrderWidget();
       console.warn('[SyncFix] cloud/main functions missing'); return;
     }
     var pushing=false, pulling=false, ready_=false, warned=false;
+    var badge=document.createElement('div');
+    badge.id='cloudBadge';
+    badge.style.cssText='position:fixed;left:10px;bottom:10px;z-index:99999;padding:8px 12px;border-radius:20px;font:600 12px Inter,Arial,sans-serif;color:#fff;background:#6b7280;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;display:none;max-width:85vw';
+    badge.title='Click: abhi cloud mein upload karein';
+    document.body.appendChild(badge);
+    function status(txt,color){ badge.textContent=txt; badge.style.background=color; }
+    setInterval(function(){ var p=document.getElementById('adminPanel'); badge.style.display=(p&&!p.classList.contains('hidden'))?'block':'none'; },1000);
+    badge.addEventListener('click',function(){ window._catSig=''; ready_=true; status('☁️ Uploading...','#2563eb'); window.catalogPush(); });
+    status('☁️ Cloud: checking...','#6b7280');
     function adminOpen(){ var p=document.getElementById('adminPanel'); return !!(p && !p.classList.contains('hidden')); }
     function lv(){ try{ return +localStorage.getItem('sn_catv')||0; }catch(e){ return 0; } }
     function setLv(v){ try{ localStorage.setItem('sn_catv',String(v)); }catch(e){} }
@@ -2932,13 +2941,13 @@ updateActiveOrderWidget();
       var v=Date.now(); pack._v=v;
       try{
         var r=await fetch(_cu('store'),{method:'PUT',body:JSON.stringify(pack)});
-        if(r.ok){ window._catSig=sig; setLv(v); warned=false; }
+        if(r.ok){ window._catSig=sig; setLv(v); warned=false; status('☁️ Cloud: Saved ✓ '+new Date().toLocaleTimeString(),'#16a34a'); }
         else {
-          console.warn('[SyncFix] push failed',r.status);
+          console.warn('[SyncFix] push failed',r.status); status('❌ Cloud save FAILED ('+r.status+') — Firebase Rules allow karein (click = retry)','#dc2626');
           if(!warned){ warned=true; try{ toast('Cloud save failed ('+r.status+') - Firebase Rules check karein','error'); }catch(e){} }
         }
       }catch(e){
-        console.warn('[SyncFix] push err',e);
+        console.warn('[SyncFix] push err',e); status('❌ Cloud save error — internet/Firebase URL check karein','#dc2626');
         if(!warned){ warned=true; try{ toast('Cloud save failed - internet check karein','error'); }catch(e2){} }
       }
       pushing=false;
@@ -2949,7 +2958,7 @@ updateActiveOrderWidget();
       if(pulling) return; pulling=true;
       try{
         var r=await fetch(_cu('store'));
-        if(!r.ok) throw new Error('HTTP '+r.status);
+        if(!r.ok){ status('❌ Cloud read FAILED ('+r.status+') — Firebase Rules/URL check karein','#dc2626'); throw new Error('HTTP '+r.status); }
         var d=await r.json();
         if(d && d._v){
           if(d._v>lv() && !(adminOpen() && hasUnsent())){
@@ -2957,9 +2966,9 @@ updateActiveOrderWidget();
           } else if(!window._catSig){
             window._catSig=JSON.stringify(_catPack());
           }
-          ready_=true;
+          ready_=true; if(!pushing && badge.style.background.indexOf('220, 38, 38')<0) status('☁️ Cloud connected ✓','#16a34a');
         } else if(d===null){
-          ready_=true;                       // cloud khali: admin ka data pehli dafa upload hoga
+          ready_=true; status('☁️ Cloud khali — Save ya badge click karein','#d97706'); // cloud khali: admin ka data pehli dafa upload hoga
           if(adminOpen()){ window._catSig=''; window.catalogPush(); }
         }
       }catch(e){ console.warn('[SyncFix] pull err',e); }
