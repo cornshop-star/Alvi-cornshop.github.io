@@ -2906,5 +2906,92 @@ setTimeout(()=>{ startVisitorCounter(); }, 500);
 setTimeout(startOrderMonitor, 1000);
 updateActiveOrderWidget();
 </script>
+<script>
+/* ============ SHOPMART SYNC FIX — paste before </body> ============ */
+(function(){
+  'use strict';
+  function ready(fn){
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fn);
+    else fn();
+  }
+  ready(function(){
+    if(typeof catalogPush!=='function'||typeof catalogPull!=='function'){
+      console.warn('[SyncFix] main functions missing'); return;
+    }
+
+    /* 1) catalogPush — remove blocking checks */
+    window.catalogPush=function(){
+      if(typeof cloudOn!=='function'||!cloudOn()) return;
+      var pack=_catPack(), sig=JSON.stringify(pack);
+      if(sig===window._catSig) return;
+      var v=Date.now(); pack._v=v;
+      fetch(_cu('store'),{method:'PUT',body:JSON.stringify(pack)})
+        .then(function(r){
+          if(r.ok){ window._catSig=sig; try{localStorage.setItem('sn_catv',String(v));}catch(e){} }
+          else console.warn('[SyncFix] push failed',r.status);
+        }).catch(function(e){console.warn('[SyncFix] push err',e);});
+    };
+
+    /* 2) catalogPull — fetch whole doc, compare _v */
+    window.catalogPull=async function(){
+      if(typeof cloudOn!=='function'||!cloudOn()) return;
+      if(window._catBusy) return; window._catBusy=true;
+      try{
+        var r=await fetch(_cu('store'));
+        var d=await r.json();
+        if(d&&d._v){
+          var lv=+localStorage.getItem('sn_catv')||0;
+          if(d._v>lv){
+            window._catApply(d);
+            try{localStorage.setItem('sn_catv',String(d._v));}catch(e){}
+            try{applySettings();}catch(e){}
+            try{renderCats();}catch(e){}
+            try{renderProducts();}catch(e){}
+            if(typeof applyFx==='function'){try{applyFx();}catch(e){}}
+          }
+        } else if(d===null){
+          var p=document.getElementById('adminPanel');
+          if(p&&!p.classList.contains('hidden')){ window._catSig=''; window.catalogPush(); }
+        }
+      }catch(e){console.warn('[SyncFix] pull err',e);}
+      window._catBusy=false;
+    };
+
+    /* 3) _catApply — don't wipe coupons when cloud missing */
+    var origApply=window._catApply;
+    window._catApply=function(d){
+      var keep=coupons;
+      origApply(d);
+      if(!d||!d.coupons) coupons=keep;
+      try{window._catSig=JSON.stringify(_catPack());}catch(e){}
+    };
+
+    /* 4) save() — also trigger catalogPush (debounced) */
+    var origSave=window.save;
+    window.save=function(){
+      origSave();
+      try{
+        clearTimeout(window._cpt);
+        window._cpt=setTimeout(function(){
+          if(typeof window.catalogPush==='function') window.catalogPush();
+        },600);
+      }catch(e){}
+    };
+
+    /* 5) polling loops */
+    if(typeof cloudOn==='function'&&cloudOn()){
+      setTimeout(function(){window.catalogPull();},300);
+      setTimeout(function(){if(typeof cloudPull==='function')cloudPull();},800);
+      setInterval(function(){window.catalogPull();},3000);
+      setInterval(function(){
+        var p=document.getElementById('adminPanel');
+        if(p&&!p.classList.contains('hidden')) window.catalogPush();
+      },8000);
+    }
+    console.log('[SyncFix] Installed ✓');
+  });
+})();
+</script>
+</body>
 </body>
 </html>
