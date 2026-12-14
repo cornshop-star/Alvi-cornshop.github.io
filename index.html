@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data:;">
 <title>ShopMart Final</title>
@@ -132,7 +132,7 @@ header{position:sticky;top:3px;z-index:50;background:var(--glass);backdrop-filte
 .sw-sl::before{content:'';position:absolute;width:25px;height:25px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.3s;box-shadow:0 2px 5px rgba(0,0,0,.2)}
 .sw input:checked + .sw-sl{background:var(--green)}
 .sw input:checked + .sw-sl::before{transform:translateX(19px)}
-.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:90;background:var(--glass);backdrop-filter:blur(24px);border-top:1px solid var(--border);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom));height:var(--nav-h)}
+.tabbar{position:fixed!important;bottom:0;left:0;right:0;z-index:900;background:var(--bg2);-webkit-transform:translateZ(0);transform:translateZ(0);visibility:visible!important;opacity:1!important;border-top:1px solid var(--border);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom));height:var(--nav-h)}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--text3);padding:4px 0;position:relative;transition:.2s}
 .tab .i{font-size:20px;transition:.2s}
 .tab.active{color:var(--brand)}.tab.active .i{transform:scale(1.15)}
@@ -258,6 +258,8 @@ body.admin-mode #waFloat{display:none!important}
 .prsel{padding:6px;font-size:11px;background:var(--fill);border:none;border-radius:8px;color:var(--text)}
 #btt{position:fixed;left:14px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:var(--brand);color:#fff;font-size:20px;place-items:center;z-index:80;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 body.admin-mode #btt{display:none!important}
+.tabbar{display:flex!important}
+.tab{min-width:0;background:none}
 </style>
 </head>
 <body data-theme="light">
