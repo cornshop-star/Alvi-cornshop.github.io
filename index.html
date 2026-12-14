@@ -2943,11 +2943,11 @@ updateActiveOrderWidget();
         var r=await fetch(_cu('store'),{method:'PUT',body:JSON.stringify(pack)});
         if(r.ok){ window._catSig=sig; setLv(v); warned=false; status('☁️ Cloud: Saved ✓ '+new Date().toLocaleTimeString(),'#16a34a'); }
         else {
-          console.warn('[SyncFix] push failed',r.status); status('❌ Cloud save FAILED ('+r.status+') — Firebase Rules allow karein (click = retry)','#dc2626');
+          console.warn('[SyncFix] push failed',r.status); r.text().then(function(t){ status('❌ Cloud save FAILED ('+r.status+') '+t.slice(0,80)+' — click = retry','#dc2626'); }).catch(function(){ status('❌ Cloud save FAILED ('+r.status+')','#dc2626'); });
           if(!warned){ warned=true; try{ toast('Cloud save failed ('+r.status+') - Firebase Rules check karein','error'); }catch(e){} }
         }
       }catch(e){
-        console.warn('[SyncFix] push err',e); status('❌ Cloud save error — internet/Firebase URL check karein','#dc2626');
+        console.warn('[SyncFix] push err',e); status('❌ Firebase se connect nahi hua — CLOUD_DB URL ghalat hai ya internet band','#dc2626');
         if(!warned){ warned=true; try{ toast('Cloud save failed - internet check karein','error'); }catch(e2){} }
       }
       pushing=false;
@@ -2958,10 +2958,10 @@ updateActiveOrderWidget();
       if(pulling) return; pulling=true;
       try{
         var r=await fetch(_cu('store'));
-        if(!r.ok){ status('❌ Cloud read FAILED ('+r.status+') — Firebase Rules/URL check karein','#dc2626'); throw new Error('HTTP '+r.status); }
+        if(!r.ok){ var _t=''; try{ _t=(await r.text()).slice(0,80); }catch(e){} status('❌ Cloud read FAILED ('+r.status+') '+_t+' — Firebase Rules/URL check karein','#dc2626'); throw new Error('HTTP '+r.status); }
         var d=await r.json();
         if(d && d._v){
-          if(d._v>lv() && !(adminOpen() && hasUnsent())){
+          if(d._v!==lv() && !(adminOpen() && hasUnsent())){
             window._catApply(d); setLv(d._v);
           } else if(!window._catSig){
             window._catSig=JSON.stringify(_catPack());
@@ -2971,7 +2971,7 @@ updateActiveOrderWidget();
           ready_=true; status('☁️ Cloud khali — Save ya badge click karein','#d97706'); // cloud khali: admin ka data pehli dafa upload hoga
           if(adminOpen()){ window._catSig=''; window.catalogPush(); }
         }
-      }catch(e){ console.warn('[SyncFix] pull err',e); }
+      }catch(e){ console.warn('[SyncFix] pull err',e); if(badge.textContent.indexOf('FAILED')<0) status('❌ Firebase se connect nahi hua — CLOUD_DB URL ghalat hai ya internet band','#dc2626'); }
       pulling=false;
     };
 
