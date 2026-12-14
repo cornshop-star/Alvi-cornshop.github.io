@@ -1057,7 +1057,6 @@ async function catalogPull(){
   _catBusy = false;
 }
 
-if(cloudOn()){ setInterval(catalogPull, 5000); setTimeout(catalogPull, 500); setInterval(catalogPush, 10000); }
 if(cloudOn()){ setInterval(cloudPull, 4000); setTimeout(cloudPull, 800); setInterval(cloudPush, 10000); }
 function logAct(a){activityLog.unshift({id:Date.now(),action:escapeHtml(a),date:new Date().toLocaleString()});if(activityLog.length>100)activityLog=activityLog.slice(0,100);save();}
 function stars(r){const f=Math.floor(r),h=r-f>=.5?1:0;return '★'.repeat(f)+(h?'⯪':'')+'☆'.repeat(5-f-h);}
@@ -2907,91 +2906,91 @@ setTimeout(startOrderMonitor, 1000);
 updateActiveOrderWidget();
 </script>
 <script>
-/* ============ SHOPMART SYNC FIX — paste before </body> ============ */
+/* ============ SHOPMART SYNC FIX v2 ============
+   Admin ki changes (products, categories, settings, coupons) Firebase mein jati hain,
+   baqi sab browsers/devices har 3 sec mein utha lete hain.
+   Sirf ADMIN browser cloud mein likh sakta hai, customer browser kabhi overwrite nahi karega. */
 (function(){
   'use strict';
-  function ready(fn){
-    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fn);
-    else fn();
-  }
+  function ready(fn){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fn); else fn(); }
   ready(function(){
-    if(typeof catalogPush!=='function'||typeof catalogPull!=='function'){
-      console.warn('[SyncFix] main functions missing'); return;
+    if(typeof cloudOn!=='function'||!cloudOn()||typeof _catPack!=='function'||typeof _catApply!=='function'){
+      console.warn('[SyncFix] cloud/main functions missing'); return;
     }
+    var pushing=false, pulling=false, ready_=false, warned=false;
+    function adminOpen(){ var p=document.getElementById('adminPanel'); return !!(p && !p.classList.contains('hidden')); }
+    function lv(){ try{ return +localStorage.getItem('sn_catv')||0; }catch(e){ return 0; } }
+    function setLv(v){ try{ localStorage.setItem('sn_catv',String(v)); }catch(e){} }
+    function hasUnsent(){ try{ return !!window._catSig && JSON.stringify(_catPack())!==window._catSig; }catch(e){ return false; } }
 
-    /* 1) catalogPush — remove blocking checks */
-    window.catalogPush=function(){
-      if(typeof cloudOn!=='function'||!cloudOn()) return;
+    /* Cloud mein save: sirf admin, aur sirf jab pehle cloud se sync ho chuka ho */
+    window.catalogPush=async function(){
+      if(!adminOpen() || !ready_ || pushing) return;
       var pack=_catPack(), sig=JSON.stringify(pack);
       if(sig===window._catSig) return;
+      pushing=true;
       var v=Date.now(); pack._v=v;
-      fetch(_cu('store'),{method:'PUT',body:JSON.stringify(pack)})
-        .then(function(r){
-          if(r.ok){ window._catSig=sig; try{localStorage.setItem('sn_catv',String(v));}catch(e){} }
-          else console.warn('[SyncFix] push failed',r.status);
-        }).catch(function(e){console.warn('[SyncFix] push err',e);});
+      try{
+        var r=await fetch(_cu('store'),{method:'PUT',body:JSON.stringify(pack)});
+        if(r.ok){ window._catSig=sig; setLv(v); warned=false; }
+        else {
+          console.warn('[SyncFix] push failed',r.status);
+          if(!warned){ warned=true; try{ toast('Cloud save failed ('+r.status+') - Firebase Rules check karein','error'); }catch(e){} }
+        }
+      }catch(e){
+        console.warn('[SyncFix] push err',e);
+        if(!warned){ warned=true; try{ toast('Cloud save failed - internet check karein','error'); }catch(e2){} }
+      }
+      pushing=false;
     };
 
-    /* 2) catalogPull — fetch whole doc, compare _v */
+    /* Cloud se load */
     window.catalogPull=async function(){
-      if(typeof cloudOn!=='function'||!cloudOn()) return;
-      if(window._catBusy) return; window._catBusy=true;
+      if(pulling) return; pulling=true;
       try{
         var r=await fetch(_cu('store'));
+        if(!r.ok) throw new Error('HTTP '+r.status);
         var d=await r.json();
-        if(d&&d._v){
-          var lv=+localStorage.getItem('sn_catv')||0;
-          if(d._v>lv){
-            window._catApply(d);
-            try{localStorage.setItem('sn_catv',String(d._v));}catch(e){}
-            try{applySettings();}catch(e){}
-            try{renderCats();}catch(e){}
-            try{renderProducts();}catch(e){}
-            if(typeof applyFx==='function'){try{applyFx();}catch(e){}}
+        if(d && d._v){
+          if(d._v>lv() && !(adminOpen() && hasUnsent())){
+            window._catApply(d); setLv(d._v);
+          } else if(!window._catSig){
+            window._catSig=JSON.stringify(_catPack());
           }
+          ready_=true;
         } else if(d===null){
-          var p=document.getElementById('adminPanel');
-          if(p&&!p.classList.contains('hidden')){ window._catSig=''; window.catalogPush(); }
+          ready_=true;                       // cloud khali: admin ka data pehli dafa upload hoga
+          if(adminOpen()){ window._catSig=''; window.catalogPush(); }
         }
-      }catch(e){console.warn('[SyncFix] pull err',e);}
-      window._catBusy=false;
+      }catch(e){ console.warn('[SyncFix] pull err',e); }
+      pulling=false;
     };
 
-    /* 3) _catApply — don't wipe coupons when cloud missing */
+    /* _catApply: coupons na mitein agar cloud mein nahi hain */
     var origApply=window._catApply;
     window._catApply=function(d){
       var keep=coupons;
       origApply(d);
       if(!d||!d.coupons) coupons=keep;
-      try{window._catSig=JSON.stringify(_catPack());}catch(e){}
+      try{ window._catSig=JSON.stringify(_catPack()); }catch(e){}
     };
 
-    /* 4) save() — also trigger catalogPush (debounced) */
+    /* save() ke baad (sirf admin mein) cloud push */
     var origSave=window.save;
     window.save=function(){
       origSave();
-      try{
-        clearTimeout(window._cpt);
-        window._cpt=setTimeout(function(){
-          if(typeof window.catalogPush==='function') window.catalogPush();
-        },600);
-      }catch(e){}
+      if(!adminOpen()) return;
+      clearTimeout(window._cpt);
+      window._cpt=setTimeout(function(){ window.catalogPush(); },600);
     };
 
-    /* 5) polling loops */
-    if(typeof cloudOn==='function'&&cloudOn()){
-      setTimeout(function(){window.catalogPull();},300);
-      setTimeout(function(){if(typeof cloudPull==='function')cloudPull();},800);
-      setInterval(function(){window.catalogPull();},3000);
-      setInterval(function(){
-        var p=document.getElementById('adminPanel');
-        if(p&&!p.classList.contains('hidden')) window.catalogPush();
-      },8000);
-    }
-    console.log('[SyncFix] Installed ✓');
+    setTimeout(function(){ window.catalogPull(); },300);
+    setTimeout(function(){ if(typeof cloudPull==='function') cloudPull(); },800);
+    setInterval(function(){ window.catalogPull(); },3000);
+    setInterval(function(){ window.catalogPush(); },8000);
+    console.log('[SyncFix v2] Installed');
   });
 })();
 </script>
-</body>
 </body>
 </html>
