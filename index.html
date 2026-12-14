@@ -924,7 +924,68 @@ function save(){
   put('sn_wish',wishlist); put('sn_orders',orders); put('sn_revs',reviews); put('sn_coup',coupons);
   put('sn_notif',notifs); put('sn_anotif',adminNotifs); put('sn_act',activityLog); put('sn_loginh',loginHistory);
   put('sn_inbox',inbox); put('sn_users',users); put('sn_curuser',currentUser); put('sn_txn',transactions);
+  try{cloudPush();}catch(e){}
 }
+/* ===== CLOUD ORDER SYNC (Firebase Realtime Database REST) =====
+   Yahan apna Firebase Database URL paste karein, e.g. 'https://myshop-default-rtdb.firebaseio.com'
+   Khali rakha to purane tarah sirf local chalega. */
+var CLOUD_DB = 'https://alvi-corn-shop-default-rtdb.firebaseio.com';
+var _cSig = {}, _cBusy = false;
+function cloudOn(){ return !!CLOUD_DB; }
+function _cu(path,q){ return CLOUD_DB.replace(/\/+$/,'')+'/'+path+'.json'+(q?'?'+q:''); }
+function _cq(field,val){ return 'orderBy='+encodeURIComponent('"'+field+'"')+'&equalTo='+encodeURIComponent(JSON.stringify(val)); }
+function cloudPush(){
+  if(!cloudOn()) return;
+  orders.forEach(o=>{
+    const sig = JSON.stringify(o);
+    if(_cSig[o.id]===sig) return;
+    o._u = Date.now();
+    const body = JSON.stringify(o);
+    fetch(_cu('orders/'+o.id),{method:'PUT',body}).then(r=>{ if(r.ok) _cSig[o.id]=body; }).catch(()=>{});
+  });
+  const ids = new Set(orders.map(o=>String(o.id)));
+  Object.keys(_cSig).forEach(id=>{ if(!ids.has(id)){ fetch(_cu('orders/'+id),{method:'DELETE'}).then(r=>{ if(r.ok) delete _cSig[id]; }).catch(()=>{}); } });
+}
+function cloudMerge(remote, asAdmin){
+  if(!remote) return false;
+  let changed = false;
+  Object.values(remote).forEach(r=>{
+    if(!r || !r.id) return;
+    const i = orders.findIndex(o=>o.id===r.id);
+    if(i<0){
+      orders.push(r); changed = true;
+      if(asAdmin) adminNotifs.unshift({id:Date.now()+Math.random(),type:'new_order',title:'🛒 New Order!',body:`${r.customer} — ${fmt(r.total)} — ${r.trackingId}`,orderId:r.id,date:new Date().toLocaleString(),read:false});
+    } else if((r._u||0) > (orders[i]._u||0)){ orders[i] = r; changed = true; }
+    _cSig[r.id] = JSON.stringify(orders.find(o=>o.id===r.id));
+  });
+  if(changed){ orders.sort((a,b)=>a.id-b.id); }
+  return changed;
+}
+async function cloudPull(){
+  if(!cloudOn() || _cBusy) return; _cBusy = true;
+  try{
+    const panel = document.getElementById('adminPanel');
+    const isAdmin = panel && !panel.classList.contains('hidden');
+    let changed = false;
+    if(isAdmin){
+      const r = await fetch(_cu('orders')); changed = cloudMerge(await r.json(), true);
+      if(changed){
+        lastOrderCount = orders.length; // popup niche trigger hoga
+        const tabO = document.getElementById('tab-orders');
+        if(tabO && !tabO.classList.contains('hidden')) renderAdminOrders();
+        try{ renderDash(); }catch(e){}
+      }
+    } else {
+      if(currentUser && currentUser.email){ const r = await fetch(_cu('orders',_cq('customerEmail',currentUser.email))); changed = cloudMerge(await r.json(), false); }
+      const act = orders.filter(o=>o.status==='pending'||o.status==='shipped').slice(-10);
+      for(const o of act){ const r = await fetch(_cu('orders/'+o.id)); const d = await r.json(); if(d && cloudMerge({[o.id]:d}, false)) changed = true; }
+      if(changed){ lastOrderCount = orders.length; try{ renderOrders(); updateActiveOrderWidget(); }catch(e){} }
+    }
+    if(changed){ try{ localStorage.setItem('sn_orders',JSON.stringify(orders)); localStorage.setItem('sn_anotif',JSON.stringify(adminNotifs)); }catch(e){} }
+  }catch(e){ console.warn('cloud pull',e); }
+  _cBusy = false;
+}
+if(cloudOn()){ setInterval(cloudPull, 4000); setTimeout(cloudPull, 800); setInterval(cloudPush, 10000); }
 function logAct(a){activityLog.unshift({id:Date.now(),action:escapeHtml(a),date:new Date().toLocaleString()});if(activityLog.length>100)activityLog=activityLog.slice(0,100);save();}
 function stars(r){const f=Math.floor(r),h=r-f>=.5?1:0;return '★'.repeat(f)+(h?'⯪':'')+'☆'.repeat(5-f-h);}
 function toast(msg,type=''){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(type||'');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),2400);}
@@ -1640,8 +1701,13 @@ function openInvoice(id){
     <div class="text-c small mt" style="padding-top:14px">Thank you! 💖</div>`;
   openSheet('invoiceSheet');
 }
-function trackOrder(){
+async function trackOrder(){
   const id = document.getElementById('trackId').value.trim().toUpperCase();
+  if(cloudOn() && id){ try{
+    const q1 = await (await fetch(_cu('orders',_cq('trackingId',id)))).json();
+    const q2 = await (await fetch(_cu('orders',_cq('phone',document.getElementById('trackId').value.trim())))).json();
+    cloudMerge(q1,false); cloudMerge(q2,false); lastOrderCount = orders.length;
+  }catch(e){} }
   const res = document.getElementById('trackResult');
   if(!id){ res.innerHTML = '<p class="small text-c" style="padding:14px">Enter ID</p>'; return; }
   const m = orders.filter(o=> (o.trackingId && o.trackingId.toUpperCase().includes(id)) || o.id.toString().includes(id) || o.phone.includes(id) || (o.courierCode && o.courierCode.toUpperCase().includes(id)));
