@@ -811,7 +811,10 @@ body.admin-mode #btt{display:none!important}
 <script>
 /* ============ CONFIG ============ */
 const CUR = {PKR:{sym:'Rs ',name:'Pakistani Rupee',rate:1},USD:{sym:'$',name:'US Dollar',rate:280},AED:{sym:'AED ',name:'UAE Dirham',rate:76},SAR:{sym:'SAR ',name:'Saudi Riyal',rate:75},GBP:{sym:'£',name:'British Pound',rate:355},EUR:{sym:'€',name:'Euro',rate:305}};
-const FONTS = ['Inter','Poppins','Playfair Display','Pacifico','Orbitron','Bebas Neue','Roboto','Montserrat','Raleway','Ubuntu'];
+const FONTS = ['Inter','Poppins','Playfair Display','Pacifico','Orbitron','Bebas Neue','Roboto','Montserrat','Raleway','Ubuntu',
+  'Open Sans','Lato','Nunito','Oswald','Merriweather','Rubik','DM Sans','Lora','Quicksand','Dancing Script','Lobster','Josefin Sans','Work Sans','Fira Sans','Source Sans 3','Cinzel','Comfortaa','Righteous','Baloo 2','Mukta','Manrope','Outfit','Space Grotesk','Cormorant Garamond',
+  'Noto Nastaliq Urdu','Noto Naskh Arabic','Amiri','Lateef','Cairo','Tajawal','Almarai','Reem Kufi'];
+const FONTS_URDU = ['Noto Nastaliq Urdu','Noto Naskh Arabic','Amiri','Lateef','Cairo','Tajawal','Almarai','Reem Kufi'];
 const FEATURES = {
   '💳 Payment Methods':['Cash on Delivery','JazzCash','EasyPaisa','Credit/Debit Card','Bank Transfer','Store Wallet','COD surcharge','Card processing fee','Payment gateway toggles','Card masking (last 4)','CVV not stored','Transaction ID','Payment status tracking','Failed payment retry','Payment history'],
   '🔒 Security':['XSS protection (HTML escape)','Password hashing','Login rate limit (5 attempts)','Session tokens','Card number masking','CVV not stored','Input validation','Email validation','Phone validation','Price validation','Admin session','Login history log','Secure card form','HTTPS headers','CSRF simulation'],
@@ -1121,7 +1124,7 @@ function toggleTheme(){
   document.getElementById('darkSw').checked = t === 'dark';
 })();
 
-function populateFontSel(el){if(el) el.innerHTML = FONTS.map(f=>`<option value="${f}"${f===settings.font?' selected':''}>${f}</option>`).join('');}
+function populateFontSel(el){if(el) el.innerHTML = FONTS.map(f=>`<option value="${f}"${f===settings.font?' selected':''}>${f}${FONTS_URDU.indexOf(f)>=0?' (اردو / Arabic)':''}</option>`).join('');}
 populateFontSel(document.getElementById('fontSel'));
 populateFontSel(document.getElementById('edFont'));
 
@@ -2913,6 +2916,227 @@ setInterval(updateLiveTime, 1000);
 setTimeout(()=>{ startVisitorCounter(); }, 500);
 setTimeout(startOrderMonitor, 1000);
 updateActiveOrderWidget();
+</script>
+<script>
+/* ============ FEATURE PACK + FONT LOADER ============
+   Har feature ka ON/OFF aur setting Admin > Store Features mein hai. */
+(function(){
+  'use strict';
+  /* ---- Google Font loader: sirf wo font download hota hai jo select ho ---- */
+  var BUILTIN=['Inter','Poppins','Pacifico','Orbitron','Bebas Neue','Playfair Display','Roboto','Montserrat','Raleway','Ubuntu','Noto Naskh Arabic'];
+  var NOWEIGHT=['Pacifico','Lobster','Bebas Neue','Righteous'];
+  var loaded={};
+  function loadFont(name){
+    name=String(name||'').replace(/['"]/g,'').split(',')[0].trim();
+    if(!name||loaded[name]||BUILTIN.indexOf(name)>=0) return;
+    loaded[name]=1;
+    var fam=encodeURIComponent(name).replace(/%20/g,'+');
+    var l=document.createElement('link'); l.rel='stylesheet';
+    l.href='https://fonts.googleapis.com/css2?family='+fam+(NOWEIGHT.indexOf(name)>=0?'':':wght@400;700')+'&display=swap';
+    l.onerror=function(){ l.onerror=null; l.href='https://fonts.googleapis.com/css2?family='+fam+'&display=swap'; };
+    document.head.appendChild(l);
+  }
+  window.loadFont=loadFont;
+  document.addEventListener('change',function(e){ var t=e.target; if(t&&t.tagName==='SELECT'&&/font/i.test(t.id||'')) loadFont(t.value); });
+  var lastFont='';
+  setInterval(function(){
+    var f=document.documentElement.style.getPropertyValue('--font')||'';
+    if(f&&f!==lastFont){ lastFont=f; loadFont(f); }
+  },1200);
+
+  /* ---- Admin schema: nayi settings ---- */
+  if(typeof FX_SCHEMA!=='undefined'){
+    FX_SCHEMA.push(
+      ['🧾 Checkout rules (new)','','h'],
+      ['minOrder','Minimum order amount (0 = no minimum)','n',0],
+      ['codMax','Max Cash-on-Delivery order amount (0 = no limit)','n',0],
+      ['hrBlock','Block checkout when store is Closed (turn ON "Open/Closed badge" too)','c',false],
+      ['hrMsg','Message shown when closed','t','Store is closed right now. Please order during opening hours.'],
+      ['💬 Social proof & contact (new)','','h'],
+      ['liveSales','Live "someone just bought" popup','c',false],
+      ['liveNames','Buyer names (one per line: Name|City)','a','Ali|Lahore\nSara|Karachi\nAhmed|Islamabad\nFatima|Faisalabad\nUsman|Multan'],
+      ['liveEvery','Show popup every (seconds)','n',25],
+      ['callBtn','Floating Call button','c',false],
+      ['callNum','Call button phone number','t','']
+    );
+  }
+
+  function money(n){ try{ return fmt(n); }catch(e){ return 'Rs '+n; } }
+  function storeOpen(){
+    var o=fx('hrOpen','09:00'),c=fx('hrClose','21:00'),n=new Date(),m=n.getHours()*60+n.getMinutes();
+    var f=function(s){var a=String(s).split(':');return (+a[0])*60+(+a[1]||0);};
+    return f(o)<=f(c)?(m>=f(o)&&m<f(c)):(m>=f(o)||m<f(c));
+  }
+  /* Checkout rule check: message deta hai agar order roka jana chahiye */
+  function checkoutBlock(){
+    var tot=0; try{ tot=cartTotal(); }catch(e){}
+    var min=+fx('minOrder',0)||0;
+    if(min>0 && tot<min) return 'Minimum order is '+money(min)+'. Add '+money(min-tot)+' more.';
+    if(fx('hrOn',false)&&fx('hrBlock',false)&&!storeOpen()) return fx('hrMsg','Store is closed right now. Please order during opening hours.');
+    return '';
+  }
+  var _oc=window.openCheckout;
+  if(typeof _oc==='function') window.openCheckout=function(){
+    var m=checkoutBlock(); if(m){ toast(m,'error'); return; }
+    return _oc.apply(this,arguments);
+  };
+  var _po=window.placeOrder;
+  if(typeof _po==='function') window.placeOrder=function(){
+    var m=checkoutBlock(); if(m){ toast(m,'error'); return; }
+    var cm=+fx('codMax',0)||0, tot=0; try{ tot=cartTotal(); }catch(e){}
+    if(cm>0 && typeof selectedPayment!=='undefined' && selectedPayment==='cod' && tot>cm){
+      toast('Cash on Delivery is available up to '+money(cm)+'. Please choose another payment method.','error'); return;
+    }
+    return _po.apply(this,arguments);
+  };
+
+  /* ---- Floating call button ---- */
+  function applyCall(){
+    var b=document.getElementById('callFloat'), on=fx('callBtn',false)&&String(fx('callNum','')).trim();
+    if(!on){ if(b) b.style.display='none'; return; }
+    if(!b){
+      b=document.createElement('a'); b.id='callFloat'; b.textContent='📞';
+      b.style.cssText='position:fixed;left:14px;bottom:96px;width:48px;height:48px;border-radius:50%;background:#34C759;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:900';
+      document.body.appendChild(b);
+    }
+    b.href='tel:'+String(fx('callNum','')).replace(/[^\d+]/g,'');
+    b.style.display=document.body.classList.contains('admin-mode')?'none':'flex';
+  }
+
+  /* ---- Live sales popup ---- */
+  var liveT=null;
+  function showLive(){
+    if(!fx('liveSales',false)||document.body.classList.contains('admin-mode')) return;
+    var L=String(fx('liveNames','Ali|Lahore\nSara|Karachi\nAhmed|Islamabad\nFatima|Faisalabad\nUsman|Multan')).split('\n').map(function(x){return x.trim();}).filter(Boolean);
+    var ps=(typeof products!=='undefined'?products:[]).filter(function(p){return p&&!p.hidden&&p.stock!=='out';});
+    if(!L.length||!ps.length) return;
+    var r=L[Math.floor(Math.random()*L.length)].split('|'), p=ps[Math.floor(Math.random()*ps.length)];
+    var el=document.getElementById('liveSale');
+    if(!el){
+      el=document.createElement('div'); el.id='liveSale';
+      el.style.cssText='position:fixed;left:12px;bottom:150px;max-width:78vw;background:var(--bg2,#fff);color:var(--text,#000);border:1px solid var(--border,#ddd);border-radius:14px;padding:10px 14px;font-size:12px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:900;transition:opacity .4s,transform .4s;opacity:0;transform:translateY(10px);pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.innerHTML='🛍️ <b>'+escapeHtml(r[0])+'</b>'+(r[1]?' from '+escapeHtml(r[1]):'')+' just bought<br><span style="color:var(--brand,#007AFF)">'+escapeHtml(p.name)+'</span>';
+    el.style.opacity='1'; el.style.transform='translateY(0)';
+    setTimeout(function(){ el.style.opacity='0'; el.style.transform='translateY(10px)'; },4500);
+  }
+  function liveLoop(){
+    clearTimeout(liveT);
+    var every=Math.max(8,+fx('liveEvery',25)||25)*1000;
+    liveT=setTimeout(function(){ try{ showLive(); }catch(e){} liveLoop(); },every);
+  }
+  window._showLive=showLive;
+
+  function applyPack(){ try{ applyCall(); }catch(e){} }
+  var _afx=window.applyFx;
+  if(typeof _afx==='function') window.applyFx=function(){ var r=_afx.apply(this,arguments); applyPack(); return r; };
+  setInterval(applyPack,2000);
+  setTimeout(function(){ applyPack(); liveLoop(); },3000);
+})();
+</script>
+<script>
+/* ============ ADVERTISEMENT LCD ============
+   Website ke end (footer se pehle) mein TV. Admin > Store Features > "Advertisement LCD" se control.
+   Video link nahi => LCD OFF (kali screen). Link lagao => LCD ON aur video chalti hai. */
+(function(){
+  'use strict';
+  if(typeof FX_SCHEMA!=='undefined'){
+    FX_SCHEMA.push(
+      ['📺 Advertisement LCD (website ke end mein)','','h'],
+      ['adPower','LCD power switch (OFF karne par screen band)','c',true],
+      ['adUrl','Video link: YouTube link ya .mp4 direct link (khali = LCD OFF)','t',''],
+      ['adCaption','LCD ke neeche likhai (optional)','t',''],
+      ['adMute','Video muted shuru ho (autoplay ke liye zaroori)','c',true],
+      ['adLoop','Video repeat hoti rahe','c',true]
+    );
+  }
+  var css=document.createElement('style');
+  css.textContent=
+  '#adLcdWrap{margin:26px 0 18px;text-align:center}'+
+  '#adLcdWrap .lcd{max-width:560px;margin:0 auto}'+
+  '#adLcdWrap .lcd-bezel{position:relative;background:linear-gradient(145deg,#2b2b30,#0c0c0e);padding:12px 12px 22px;border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.4),inset 0 0 0 2px #3a3a40}'+
+  '#adLcdWrap .lcd-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}'+
+  '#adLcdWrap .lcd-screen.off{background:radial-gradient(ellipse at 30% 20%,#17171b 0%,#050506 60%,#000 100%)}'+
+  '#adLcdWrap .lcd-screen.off::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 40%)}'+
+  '#adLcdWrap .lcd-screen video,#adLcdWrap .lcd-screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}'+
+  '#adLcdWrap .lcd-screen.boot{animation:lcdOn .9s ease-out}'+
+  '#adLcdWrap .lcd-led{position:absolute;bottom:7px;right:22px;width:7px;height:7px;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px #ff3b30}'+
+  '#adLcdWrap .lcd-led.on{background:#34c759;box-shadow:0 0 8px #34c759}'+
+  '#adLcdWrap .lcd-stand{width:70px;height:26px;margin:0 auto;background:linear-gradient(#1a1a1d,#2e2e33)}'+
+  '#adLcdWrap .lcd-base{width:190px;height:9px;margin:0 auto;background:linear-gradient(#3a3a40,#1a1a1d);border-radius:0 0 12px 12px}'+
+  '#adLcdWrap .lcd-cap{margin-top:10px;font-size:13px;font-weight:600;color:var(--text2,#666)}'+
+  '@keyframes lcdOn{0%{filter:brightness(4);transform:scaleY(.03)}35%{filter:brightness(2.2);transform:scaleY(1)}100%{filter:brightness(1)}}';
+  document.head.appendChild(css);
+
+  var lastKey='', io=null;
+  function $(id){ return document.getElementById(id); }
+  function ensure(){
+    var w=$('adLcdWrap'); if(w) return w;
+    var home=document.querySelector('#page-home .wrap'); if(!home) return null;
+    var ft=$('siteFooter');
+    w=document.createElement('div'); w.id='adLcdWrap';
+    w.innerHTML='<div class="lcd"><div class="lcd-bezel"><div class="lcd-screen off" id="lcdScreen"></div><div class="lcd-led" id="lcdLed"></div></div><div class="lcd-stand"></div><div class="lcd-base"></div></div><div class="lcd-cap" id="lcdCap"></div>';
+    var parent=(ft&&ft.parentNode)||home;
+    parent.insertBefore(w, ft&&ft.parentNode===parent?ft:null);
+    return w;
+  }
+  function parse(u){
+    var m;
+    if(/^\s*(javascript|data|vbscript):/i.test(u)) return null;
+    if((m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i)))
+      return {t:'f',src:'https://www.youtube.com/embed/'+m[1]+'?autoplay=1&mute=__M__&loop=__L__&playlist='+m[1]+'&playsinline=1&rel=0&modestbranding=1'};
+    if((m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/i)))
+      return {t:'f',src:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1&muted=__M__&loop=__L__&playsinline=1'};
+    if((m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/i)))
+      return {t:'f',src:'https://drive.google.com/file/d/'+m[1]+'/preview'};
+    return {t:'v',src:u};
+  }
+  function applyAd(){
+    var w=ensure(); if(!w) return;
+    var scr=$('lcdScreen'), led=$('lcdLed'), cap=$('lcdCap');
+    var url=String(fx('adUrl','')).trim(), power=fx('adPower',true)!==false;
+    var mute=fx('adMute',true)!==false, loop=fx('adLoop',true)!==false;
+    cap.textContent=String(fx('adCaption','')||'');
+    var info=(power&&url)?parse(url):null;
+    var key=[!!info,url,mute,loop].join('|');
+    if(key===lastKey) return;
+    lastKey=key;
+    if(io){ io.disconnect(); io=null; }
+    scr.innerHTML=''; scr.classList.remove('boot');
+    if(!info){                       /* LCD OFF */
+      scr.className='lcd-screen off'; led.className='lcd-led'; return;
+    }
+    scr.className='lcd-screen'; led.className='lcd-led on';   /* LCD ON */
+    void scr.offsetWidth; scr.classList.add('boot');
+    var el;
+    if(info.t==='v'){
+      el=document.createElement('video');
+      el.src=info.src; el.muted=mute; el.loop=loop; el.controls=true; el.preload='metadata';
+      el.setAttribute('playsinline',''); el.setAttribute('webkit-playsinline','');
+    } else {
+      el=document.createElement('iframe');
+      el.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');
+      el.setAttribute('allowfullscreen',''); el.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+      el.setAttribute('data-src',info.src.replace('__M__',mute?'1':'0').replace('__L__',loop?'1':'0'));
+    }
+    scr.appendChild(el);
+    if('IntersectionObserver' in window){
+      io=new IntersectionObserver(function(es){
+        es.forEach(function(e){
+          if(el.tagName==='VIDEO'){ if(e.isIntersecting){ var p=el.play(); if(p&&p.catch) p.catch(function(){}); } else el.pause(); }
+          else if(e.isIntersecting && !el.getAttribute('src')) el.setAttribute('src',el.getAttribute('data-src'));
+        });
+      },{threshold:.35});
+      io.observe(scr);
+    } else if(el.tagName==='IFRAME') el.setAttribute('src',el.getAttribute('data-src'));
+  }
+  window._applyAd=applyAd;
+  var _afx=window.applyFx;
+  if(typeof _afx==='function') window.applyFx=function(){ var r=_afx.apply(this,arguments); try{ applyAd(); }catch(e){} return r; };
+  setInterval(function(){ try{ applyAd(); }catch(e){} },2000);
+  setTimeout(function(){ try{ applyAd(); }catch(e){} },600);
+})();
 </script>
 <script>
 /* ============ SHOPMART SYNC FIX v2 ============
