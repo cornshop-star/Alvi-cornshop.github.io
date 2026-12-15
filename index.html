@@ -3064,8 +3064,9 @@ updateActiveOrderWidget();
   '#adLcdWrap .lcd-base{width:190px;height:9px;margin:0 auto;background:linear-gradient(#3a3a40,#1a1a1d);border-radius:0 0 12px 12px}'+
   '#adLcdWrap .lcd-cap{margin-top:10px;font-size:13px;font-weight:600;color:var(--text2,#666)}'+
   '#adLcdWrap .lcd-open{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--brand,#007AFF);text-decoration:none}'+
-  '#lcdSaveBar{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:14px;background:linear-gradient(rgba(0,0,0,0),var(--bg,#F2F2F7) 35%)}'+
-  '#lcdSaveBar button{width:100%;padding:14px;border-radius:12px;background:var(--green,#34C759);color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(52,199,89,.35)}'+
+  '.lcdSaveBar{position:sticky;bottom:calc(var(--nav-h,70px) + env(safe-area-inset-bottom,0px));z-index:60;padding:10px 0;margin:10px 0;background:var(--bg2,#fff)}'+
+  '.lcdSaveBar.top{position:static;margin:0 0 12px;padding:0}'+
+  '.lcdSaveBar button{width:100%;padding:14px;border-radius:12px;background:var(--green,#34C759);color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(52,199,89,.35)}'+
   '@keyframes lcdOn{0%{filter:brightness(4);transform:scaleY(.03)}35%{filter:brightness(2.2);transform:scaleY(1)}100%{filter:brightness(1)}}';
   document.head.appendChild(css);
 
@@ -3297,8 +3298,10 @@ updateActiveOrderWidget();
   if(typeof _rf==='function') window.renderFx=function(){
     var r=_rf.apply(this,arguments), b=$('fxBody');
     if(b){
+      var sb='<div class="lcdSaveBar%C%"><button type="button" onclick="fxSaveAll()">💾 Save Changes</button></div>';
+      b.insertAdjacentHTML('afterbegin',sb.replace('%C%',' top'));
       b.insertAdjacentHTML('beforeend',adminHtml());
-      b.insertAdjacentHTML('beforeend','<div id="lcdSaveBar"><button type="button" onclick="fxSaveAll()">💾 Save Changes</button></div>');
+      b.insertAdjacentHTML('beforeend',sb.replace('%C%',''));
     }
     return r;
   };
