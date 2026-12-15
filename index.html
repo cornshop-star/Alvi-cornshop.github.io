@@ -119,7 +119,7 @@ header{position:sticky;top:3px;z-index:50;background:var(--glass);backdrop-filte
 .btn-g{background:var(--green);color:#fff}
 .btn-blk{width:100%}
 .btn-sm{padding:8px 14px;font-size:12px}
-.toast{position:fixed;top:calc(20px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-120px);background:var(--bg2);color:var(--text);padding:13px 22px;border-radius:50px;font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);z-index:400;opacity:0;transition:.35s;display:flex;align-items:center;gap:8px;border:2px solid var(--border);max-width:90%}
+.toast{pointer-events:none;position:fixed;top:calc(20px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-120px);background:var(--bg2);color:var(--text);padding:13px 22px;border-radius:50px;font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);z-index:400;opacity:0;transition:.35s;display:flex;align-items:center;gap:8px;border:2px solid var(--border);max-width:90%}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.success{border-color:var(--green)}.toast.error{border-color:var(--red)}
 .list{background:var(--bg2);border-radius:12px;overflow:hidden;margin-bottom:12px;border:1px solid var(--border)}
@@ -1596,9 +1596,14 @@ function cartTotal(){return cart.reduce((s,c)=>s+c.price*c.qty,0);}
 function cartCount(){return cart.reduce((s,c)=>s+c.qty,0);}
 function updateBadge(){const n = cartCount(); const b = document.getElementById('cartBadge'); b.textContent = n; b.classList.toggle('hidden', n===0);}
 function openCart(){renderCart();openSheet('cartSheet');}
+function shopNow(){
+  closeSheets();
+  try{ go('home'); }catch(e){}
+  setTimeout(()=>{ const p=document.getElementById('productsSec'); if(p) p.scrollIntoView({behavior:'smooth'}); },250);
+}
 function renderCart(){
   const b = document.getElementById('cartBody');
-  if(!cart.length){ b.innerHTML = '<div class="empty"><div class="ic">🛒</div><h3>Cart empty</h3></div>'; return; }
+  if(!cart.length){ b.innerHTML = '<div class="empty"><div class="ic">🛒</div><h3>Cart empty</h3><button class="btn btn-p" style="margin-top:16px;padding:12px 28px" onclick="shopNow()">🛍️ Shop Now</button></div>'; return; }
   const total = cartTotal();
   const prog = Math.min(100, (total/settings.freeShip)*100);
   const msg = total>=settings.freeShip ? '🎉 FREE shipping!' : `Add ${fmt(settings.freeShip-total)} more`;
@@ -1905,7 +1910,7 @@ function placeOrder(){
       date: new Date().toLocaleString('en-PK',{dateStyle:'medium',timeStyle:'short'}),
       customerEmail: currentUser ? currentUser.email : 'guest'
     };
-    orders.push(order);
+    orders.push(order); lastOrderCount = orders.length;
     order.stockItems = stockApply(cart.map(c=>({id:c.id,qty:c.qty})), -1);
     transactions.unshift({id:txnId,orderId:order.id,method:selectedPayment,methodName:PAYMENT_METHODS[selectedPayment].name,amount:total,status:'success',date:new Date().toLocaleString(),cardMask:paymentData.cardMask||null});
     notifs.unshift({id:Date.now(),title:'Order Placed',body:`Tracking: ${trackingId} — ${fmt(total)}`,date:new Date().toLocaleDateString(),read:false});
@@ -1916,13 +1921,14 @@ function placeOrder(){
     logAct('Order: '+trackingId+' via '+PAYMENT_METHODS[selectedPayment].name+' by '+name);
     cart = []; save();
     updateBadge(); closeSheet('checkoutSheet');
+    try{ document.getElementById('newOrderPopup').classList.remove('show'); }catch(e){}
     ['coName','coPhone','coAddr','coNote'].forEach(id=>document.getElementById(id).value='');
     showConfetti();
     toast('🎉 Order placed! '+trackingId,'success');
     updateNotifBadge();
     lastOrderCount = orders.length;
     setTimeout(()=>{ showTrackingModal(order); }, 300);
-  }catch(err){ console.error(err); toast('Order place nahi hua: '+(err&&err.message||'error'),'error'); }
+  }catch(err){ console.error(err); lastOrderCount = orders.length; toast('Order place nahi hua: '+(err&&err.message||'error'),'error'); }
   }, 800);
 }
 function showConfetti(){
@@ -2901,10 +2907,14 @@ function resetAll(){
 /* REAL-TIME ALERT */
 function startOrderMonitor(){
   setInterval(() => {
+    const panel = document.getElementById('adminPanel');
+    const isAdmin = !!panel && !panel.classList.contains('hidden');
+    const pop = document.getElementById('newOrderPopup');
+    if(!isAdmin && pop && pop.classList.contains('show')) pop.classList.remove('show');
     if(orders.length > lastOrderCount){
       const o = orders[orders.length - 1];
       lastOrderCount = orders.length;
-      triggerNewOrderAlert(o);
+      if(isAdmin) triggerNewOrderAlert(o);
     }
   }, 1500);
 }
@@ -2915,7 +2925,8 @@ function triggerNewOrderAlert(order){
     document.getElementById('noCustomer').textContent = order.customer;
     document.getElementById('noTotal').textContent = 'Rs ' + order.total.toLocaleString() + ' — ' + order.trackingId;
     popup.classList.add('show');
-    setTimeout(()=>{ if(popup.classList.contains('show')) popup.classList.remove('show'); }, 12000);
+    clearTimeout(window._nopT);
+    window._nopT = setTimeout(()=>{ popup.classList.remove('show'); }, 8000);
   }
   playAlertSound();
   if(navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
