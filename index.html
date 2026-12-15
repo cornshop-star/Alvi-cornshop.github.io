@@ -3537,7 +3537,7 @@ updateActiveOrderWidget();
   function $(id){ return document.getElementById(id); }
   var CATS=[
     {id:'home',ic:'🏠',t:'Home page',d:'Recently viewed, trust badges, newsletter, share button, testimonials',
-     g:[['Home ke hisse',['rv','btt','trust','nl','share']],['💬 Testimonials (customer reviews)',['testiOn','testi']]]},
+     g:[['🔝 Upar wali patti (naam, night mode, search)',['hdrHide','hdrCompact']],['Home ke hisse',['rv','btt','trust','nl','share']],['💬 Testimonials (customer reviews)',['testiOn','testi']]]},
     {id:'offers',ic:'🎁',t:'Offers & Banners',d:'Flash-sale timer, coupon ribbon, banner slider',
      g:[['⚡ Flash sale',['fsOn','fsText','fsEnd']],['🎁 Coupon ribbon',['ribOn','ribText','ribCode']],['🖼️ Banner slider',['sliderOn','sliderList','sliderSec']]]},
     {id:'timing',ic:'⏱️',t:'Timing & Open/Closed',d:'Dukaan khulne/band hone ka waqt, auto dark mode',
@@ -3673,6 +3673,55 @@ updateActiveOrderWidget();
     try{ build(); }catch(e){ console.warn('[FxHub]',e); }
     return r;
   };
+})();
+</script>
+<script>
+/* ============ SMART HEADER ============
+   Neeche scroll => upar wali patti (naam, night mode, search, categories) upar chhup jati hai.
+   Upar scroll => chhoti (compact) patti wapas aati hai (categories chhup jati hain). Sab se upar => poori.
+   Admin > Store Features > Home page > "Upar wali patti" se ON/OFF. */
+(function(){
+  'use strict';
+  if(typeof FX_SCHEMA!=='undefined'){
+    FX_SCHEMA.push(
+      ['hdrHide','Neeche scroll par upar wali patti chhupao (products zyada dikhein)','c',true],
+      ['hdrCompact','Upar scroll par patti chhoti karo (categories chhupao)','c',true]
+    );
+  }
+  var css=document.createElement('style');
+  css.textContent=
+  'header{transition:transform .3s ease,clip-path .25s ease;clip-path:inset(-12px -12px -900px -12px)}'+
+  'header .chips{transition:opacity .2s ease}'+
+  'header.hdr-hide{transform:translateY(calc(-100% - 10px))}'+
+  'header.hdr-compact{clip-path:inset(-12px -12px var(--chipsH,0px) -12px)}'+
+  'header.hdr-compact .chips{opacity:0;pointer-events:none}';
+  document.head.appendChild(css);
+
+  var lastY=window.pageYOffset||0, busy=false, state='';
+  function set(h,st){
+    if(st===state) return; state=st;
+    if(st==='compact'){
+      var c=h.querySelector('.chips'), hh=c?(c.offsetHeight?c.offsetHeight+10:0):0;
+      h.style.setProperty('--chipsH',hh+'px');
+    }
+    h.classList.toggle('hdr-hide',st==='hidden');
+    h.classList.toggle('hdr-compact',st==='compact'||st==='hidden');
+  }
+  function upd(){
+    busy=false;
+    var h=document.querySelector('header'); if(!h) return;
+    var y=Math.max(0,window.pageYOffset||0), dy=y-lastY;
+    var hide=fx('hdrHide',true)!==false, comp=fx('hdrCompact',true)!==false;
+    var off=document.body.classList.contains('admin-mode')||(!hide&&!comp);
+    var ae=document.activeElement, typing=!!(ae&&h.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName));
+    if(off||y<=60||typing){ set(h,''); lastY=y; return; }
+    if(Math.abs(dy)<8) return;
+    if(dy>0) set(h, hide?'hidden':(comp?'compact':''));
+    else set(h, comp?'compact':'');
+    lastY=y;
+  }
+  window.addEventListener('scroll',function(){ if(!busy){ busy=true; requestAnimationFrame(upd); } },{passive:true});
+  document.addEventListener('focusin',function(e){ var h=document.querySelector('header'); if(h&&h.contains(e.target)&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) set(h,''); });
 })();
 </script>
 <script>
