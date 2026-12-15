@@ -322,9 +322,49 @@ body.theme-anim,body.theme-anim *{transition:background-color .45s ease,color .4
 header.scrolled .brand-logo{transform:scale(.85)}
 .tbadge.bump{animation:heartbeat .5s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+
+/* Header: search sirf magnifier se khulta hai; chips/theme/lang sirf Home par */
+body:not([data-page="home"]) header .chips,
+body:not([data-page="home"]) header #themeBtn,
+body:not([data-page="home"]) header #langBtn{display:none!important}
+body:not([data-page="home"]) header .hrow{margin-bottom:0}
+header .searchwrap{display:none}
+header.search-open .searchwrap{display:block;margin-top:10px;animation:sdrop .25s ease both}
+header.search-open .hrow{margin-bottom:0}
+@keyframes sdrop{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+#searchBtn.on{background:var(--brand);color:#fff}
+body.admin-mode #searchBtn{display:none}
+.sugg .sg-head{display:flex;align-items:center;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;cursor:default}
+.sugg .sg-head b{margin-left:auto;color:var(--brand);cursor:pointer;text-transform:none;font-size:12px}
+.sugg .sg-track{background:rgba(0,122,255,.1);color:var(--brand);font-weight:700}
+
+/* Search dropdown */
+.sugg{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--bg2);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);max-height:62vh;overflow-y:auto;z-index:60;padding:4px}
+.sugg.show{display:block}
+.sugg>div{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;font-size:13px;cursor:pointer;color:var(--text)}
+.sugg>div:hover,.sugg>div.sg-active{background:var(--fill)}
+.sugg img{width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none}
+.sugg mark{background:rgba(0,122,255,.18);color:inherit;border-radius:3px;padding:0 1px}
+.sugg .sg-name{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sugg .sg-name small{font-size:10px;color:var(--text3)}
+.sugg .sg-name small.out{color:var(--red);font-weight:700}
+.sugg .sg-price{color:var(--brand);font-weight:700;white-space:nowrap}
+.sugg .sg-add{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.sugg .sg-pills,.sugg .sg-chips{display:flex;flex-wrap:wrap;gap:6px;cursor:default}
+.sugg .sg-pills span,.sugg .sg-chips span{padding:6px 11px;border-radius:14px;background:var(--fill);font-size:12px;font-weight:600;cursor:pointer}
+.sugg .sg-pills span.on{background:var(--brand);color:#fff}
+.sugg .sg-more{justify-content:center;color:var(--brand);font-weight:700}
+.sugg .sg-cat{font-weight:700}
+.sugg .sg-did{color:var(--text3)}
+.sugg .sg-did b{color:var(--brand);cursor:pointer;margin-left:2px}
+
+body.srch-off #searchBtn,body.srch-off header .searchwrap{display:none!important}
+body.srch-always:not(.admin-mode):not(.srch-off) header .searchwrap{display:block;margin-top:10px}
+body.srch-always #searchBtn{display:none}
+body.srch-novoice .mic{display:none!important}
 </style>
 </head>
-<body data-theme="light">
+<body data-theme="light" data-page="home">
 
 <div id="splash"><div style="text-align:center"><h1 id="splashBrand">🌽 Alvi Corn Shop</h1><p id="splashSub" style="margin-top:10px;font-size:15px;font-weight:600;opacity:.92;display:none"></p></div></div>
 <div id="scrollProgress"></div>
@@ -334,6 +374,7 @@ header.scrolled .brand-logo{transform:scale(.85)}
   <div class="hrow">
     <div class="brand" id="brandEl" onclick="go('home')">🌽 <span>Alvi Corn Shop</span></div>
     <div class="avatar-btn hidden" id="userAvatar" onclick="goAccount()">G</div>
+    <button class="hbtn" onclick="toggleSearch()" id="searchBtn" aria-label="Search">🔍</button>
     <button class="hbtn" onclick="toggleTheme()" id="themeBtn">🌙</button>
     <button class="hbtn" onclick="toggleLang()" id="langBtn" style="font-size:12px;font-weight:800">اردو</button>
     <button class="hbtn" onclick="go('notifications')" id="bellBtn">🔔<span class="hbadge hidden" id="notifBadge">0</span></button>
@@ -402,6 +443,7 @@ header.scrolled .brand-logo{transform:scale(.85)}
   <h3 class="small mt mb" style="text-transform:uppercase;font-weight:700">Preferences</h3>
   <div class="list">
     <div class="li"><span class="i">🌙</span><div class="t"><strong>Dark Mode</strong></div><label class="sw"><input type="checkbox" id="darkSw" onchange="toggleTheme()"><span class="sw-sl"></span></label></div>
+    <div class="li" onclick="toggleLang()"><span class="i">🌐</span><div class="t"><strong>Language / زبان</strong><small>English ⇄ اردو</small></div><span class="arr">›</span></div>
   </div>
   <h3 class="small mt mb" style="text-transform:uppercase;font-weight:700">Support</h3>
   <div class="list"><div class="li" onclick="openFaq()"><span class="i">❓</span><div class="t"><strong>FAQ</strong></div><span class="arr">›</span></div></div>
@@ -1350,6 +1392,8 @@ function go(p){
   document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
   document.getElementById('page-'+p).classList.add('active');
   document.body.classList.toggle('admin-mode', p==='admin');
+  document.body.dataset.page = p;
+  if(typeof closeSearch==='function') closeSearch(true);
   if(typeof applyDir==='function') applyDir();
   if(typeof applyMaint==='function') applyMaint();
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===p));
@@ -1418,7 +1462,7 @@ function getFiltered(){
   let list = products.filter(p=>{
     if(p.hidden) return false;
     if(activeCat!=='All' && p.cat!==activeCat) return false;
-    if(q && !p.name.toLowerCase().includes(q)) return false;
+    if(q && !(window.snMatch ? window.snMatch(p,q) : p.name.toLowerCase().includes(q))) return false;
     if(p.price < activeFilters.priceMin || p.price > activeFilters.priceMax) return false;
     if(activeFilters.quick==='sale' && !p.oldPrice) return false;
     if(activeFilters.quick==='new' && (Date.now()-p.created)/86400000 > 3) return false;
@@ -3693,7 +3737,7 @@ updateActiveOrderWidget();
   function $(id){ return document.getElementById(id); }
   var CATS=[
     {id:'home',ic:'🏠',t:'Home page',d:'Recently viewed, trust badges, newsletter, share button, testimonials',
-     g:[['🔝 Upar wali patti (naam, night mode, search)',['hdrHide','hdrCompact']],['Home ke hisse',['rv','btt','trust','nl','share']],['💬 Testimonials (customer reviews)',['testiOn','testi']]]},
+     g:[['🔝 Upar wali patti (naam, night mode, search)',['hdrHide','hdrCompact']],['🔍 Search (magnifier box)',['srchOn','srchAlways','srchTrack','srchRecent','srchPop','srchQuick','srchSort','srchPrice','srchFuzzy','srchCat','srchVoice','srchMax']],['Home ke hisse',['rv','btt','trust','nl','share']],['💬 Testimonials (customer reviews)',['testiOn','testi']]]},
     {id:'offers',ic:'🎁',t:'Offers & Banners',d:'Flash-sale timer, coupon ribbon, banner slider',
      g:[['⚡ Flash sale',['fsOn','fsText','fsEnd']],['🎁 Coupon ribbon',['ribOn','ribText','ribCode']],['🖼️ Banner slider',['sliderOn','sliderList','sliderSec']]]},
     {id:'timing',ic:'⏱️',t:'Timing & Open/Closed',d:'Dukaan khulne/band hone ka waqt, auto dark mode',
@@ -3969,7 +4013,7 @@ updateActiveOrderWidget();
     try{ hideOn=fx('hdrHide',true)!==false; compOn=fx('hdrCompact',true)!==false; }catch(e){}
     if(document.body.classList.contains('admin-mode')){ hideOn=false; compOn=false; }
     hd.classList.toggle('scrolled',compOn&&y>30);
-    if(!hideOn||y<=30||typing||suggOpen) hd.classList.remove('hide');
+    if(!hideOn||y<=30||typing||suggOpen||hd.classList.contains('search-open')) hd.classList.remove('hide');
     else if(acc>14&&y>140) hd.classList.add('hide');
     else if(acc<-8) hd.classList.remove('hide');
   }
@@ -4000,7 +4044,7 @@ updateActiveOrderWidget();
     var rec=null;
     mic.addEventListener('click',function(){
       if(rec){ try{rec.stop();}catch(e){} return; }
-      rec=new SR(); rec.lang='en-US'; rec.interimResults=false;
+      rec=new SR(); rec.lang=(typeof LANG!=='undefined'&&LANG==='ur')?'ur-PK':'en-US'; rec.interimResults=false;
       rec.onstart=function(){ mic.classList.add('on'); };
       rec.onresult=function(ev){ si.value=ev.results[0][0].transcript; si.dispatchEvent(new Event('input',{bubbles:true})); sync(); };
       rec.onend=rec.onerror=function(){ mic.classList.remove('on'); rec=null; };
@@ -4272,6 +4316,277 @@ updateActiveOrderWidget();
   var _rdd=window.renderDash; if(typeof _rdd==='function') window.renderDash=function(){ var r=_rdd.apply(this,arguments); try{ dashPro(); }catch(e){ console.warn('[DashPro]',e); } return r; };
 
   applyLook();
+})();
+</script>
+
+<script>
+/* ===== Smart search: magnifier -> box, order tracking, recent searches ===== */
+(function(){
+  var hd=document.querySelector('header'), si=document.getElementById('searchIn'),
+      box=document.getElementById('suggBox'), btn=document.getElementById('searchBtn'),
+      sw=document.querySelector('.searchwrap'), RK='sn_recent_search';
+  if(typeof FX_SCHEMA!=='undefined' && !FX_SCHEMA.some(function(x){return x[0]==='srchOn';})){
+    FX_SCHEMA.push(
+      ['srchOn','🔍 Search (magnifier) dikhao','c',true],
+      ['srchAlways','Search box hamesha khula rakho (magnifier ki jagah)','c',false],
+      ['srchTrack','Search se order track karna (SM-ID / phone)','c',true],
+      ['srchRecent','Recent searches yaad rakho aur dikhao','c',true],
+      ['srchPop','Popular products dikhao (box khali ho to)','c',true],
+      ['srchQuick','Search list mein "+" (jaldi cart mein daalo) button','c',true],
+      ['srchSort','Sasta / Mehnga / Sale buttons','c',true],
+      ['srchPrice','Price se search ("rice under 500", "500 se kam")','c',true],
+      ['srchFuzzy','"Kya aap yeh dhoond rahe hain?" (spelling ghalat ho to)','c',true],
+      ['srchCat','Category ki row search mein dikhao','c',true],
+      ['srchVoice','Awaaz se search (🎤 mic)','c',true],
+      ['srchMax','Search list mein zyada se zyada products (1-10)','n',5]
+    );
+  }
+  if(!hd||!si||!box||!btn) return;
+  function F(k,d){ try{ return fx(k,d); }catch(e){ return d; } }
+  function applyS(){
+    document.body.classList.toggle('srch-off',F('srchOn',true)===false);
+    document.body.classList.toggle('srch-always',F('srchAlways',false)===true);
+    document.body.classList.toggle('srch-novoice',F('srchVoice',true)===false);
+  }
+  applyS(); setInterval(applyS,2500);
+  var _af=window.applyFx; if(typeof _af==='function') window.applyFx=function(){ var r=_af.apply(this,arguments); applyS(); return r; };
+  function page(){ return document.body.dataset.page||'home'; }
+  function getR(){ try{ return JSON.parse(localStorage.getItem(RK))||[]; }catch(e){ return []; } }
+  function setR(a){ try{ localStorage.setItem(RK,JSON.stringify(a)); }catch(e){} }
+  function addR(q){ if(!q||q.length<2||!F('srchRecent',true)) return; var r=getR().filter(function(x){return x.toLowerCase()!==q.toLowerCase();}); r.unshift(q); setR(r.slice(0,6)); }
+  function looksTrack(q){ return F('srchTrack',true) && /^(sm-?[a-z0-9]{3,}|\+?\d{10,13}|[a-z]{1,4}-\d{4,})$/i.test(q.trim()); }
+  function setPh(){ si.placeholder = page()==='home' ? 'Search products ya order ID...' : 'Order dhundein: Tracking ID / naam...'; }
+  function mark(){ if(sw) sw.classList.toggle('has',!!si.value); }
+
+  function trackRow(q){
+    var d=document.createElement('div'); d.className='sg-track';
+    d.textContent='📦 Order track karein: '+q.toUpperCase()+'  ›';
+    d.addEventListener('click',function(){ doTrack(q); });
+    return d;
+  }
+  function showRecent(){
+    var r=getR(); if(!r.length||si.value.trim()||!F('srchRecent',true)){ return; }
+    box.innerHTML='';
+    var h=document.createElement('div'); h.className='sg-head'; h.textContent='🕘 Recent searches';
+    var c=document.createElement('b'); c.textContent='Clear';
+    c.addEventListener('click',function(e){ e.stopPropagation(); setR([]); box.classList.remove('show'); });
+    h.appendChild(c); box.appendChild(h);
+    r.forEach(function(t){
+      var d=document.createElement('div'); d.textContent='🔎 '+t;
+      d.addEventListener('click',function(){ si.value=t; mark(); si.dispatchEvent(new Event('input',{bubbles:true})); si.focus(); });
+      box.appendChild(d);
+    });
+    box.classList.add('show');
+  }
+  function filterOrders(q){
+    var el=document.getElementById('ordersList'); if(!el) return;
+    var old=document.getElementById('ordNoMatch'); if(old) old.remove();
+    var vis=0, total=0;
+    Array.prototype.forEach.call(el.children,function(c){
+      total++; var ok=!q||c.textContent.toLowerCase().indexOf(q)>=0;
+      c.style.display=ok?'':'none'; if(ok) vis++;
+    });
+    if(q&&total&&!vis){
+      var n=document.createElement('div'); n.id='ordNoMatch'; n.className='empty';
+      n.innerHTML='<div class="ic">🔍</div><h3>Is naam/ID ka order nahi mila</h3>'; el.appendChild(n);
+    }
+  }
+  function openSearch(focus){
+    hd.classList.add('search-open'); hd.classList.remove('hide'); btn.classList.add('on'); setPh();
+    if(focus!==false) setTimeout(function(){ si.focus(); },60);
+  }
+  function closeSearch(reset){
+    hd.classList.remove('search-open'); btn.classList.remove('on'); box.classList.remove('show');
+    if(reset){
+      var had=!!si.value; si.value=''; si.blur(); mark(); filterOrders('');
+      if(had && page()==='home' && typeof renderProducts==='function') renderProducts();
+    }
+  }
+  function doTrack(q){
+    addR(q); go('track');
+    var t=document.getElementById('trackId'); if(t){ t.value=q.trim().toUpperCase(); }
+    if(typeof trackOrder==='function') trackOrder();
+  }
+  window.toggleSearch=function(){ hd.classList.contains('search-open') ? closeSearch(true) : openSearch(); };
+  window.closeSearch=closeSearch;
+
+  var _on=window.onSearch, _clr=window.clearSearch;
+  window.onSearch=function(){
+    var q=si.value.trim(); mark();
+    if(page()==='home'){
+      if(typeof _on==='function') _on();
+      if(!q){ showRecent(); return; }
+      if(looksTrack(q)){ box.insertBefore(trackRow(q),box.firstChild); box.classList.add('show'); }
+    } else {
+      filterOrders(q.toLowerCase()); box.innerHTML='';
+      if(!q){ showRecent(); return; }
+      if(looksTrack(q)){ box.appendChild(trackRow(q)); box.classList.add('show'); } else box.classList.remove('show');
+    }
+  };
+  window.clearSearch=function(){
+    if(typeof _clr==='function') _clr();
+    filterOrders(''); mark(); si.focus(); showRecent();
+  };
+
+  si.addEventListener('focus',function(){ if(!si.value.trim()) showRecent(); });
+  si.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){ closeSearch(true); return; }
+    if(e.key!=='Enter') return;
+    var q=si.value.trim(); if(!q) return;
+    addR(q);
+    if(looksTrack(q)){ doTrack(q); return; }
+    box.classList.remove('show'); si.blur();
+    if(page()!=='home' && page()!=='orders'){
+      go('orders'); openSearch(false); si.value=q; mark(); filterOrders(q.toLowerCase());
+    }
+  });
+  document.addEventListener('click',function(e){
+    if(!e.target.closest('header') && !si.value.trim()) closeSearch(false);
+  });
+  setPh();
+})();
+</script>
+
+<script>
+/* ===== Smart search v2: price words, typo help, categories, quick add, sort pills, arrow keys ===== */
+(function(){
+  var si=document.getElementById('searchIn'), box=document.getElementById('suggBox');
+  if(!si||!box||!window.onSearch) return;
+  var _cache={q:null,r:null};
+  function F(k,d){ try{ return fx(k,d); }catch(e){ return d; } }
+  function esc(t){ return (typeof escapeHtml==='function')?escapeHtml(t):String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function parse(q){
+    var priceOn=F('srchPrice',true); if(_cache.q===q&&_cache.p===priceOn) return _cache.r;
+    var t=q.toLowerCase(), max=null, min=null, m;
+    if(priceOn&&(m=t.match(/(?:under|below|less than|upto|up to|max|<)\s*(\d+)/))){ max=+m[1]; t=t.replace(m[0],' '); }
+    else if(priceOn&&(m=t.match(/(\d+)\s*(?:se kam|tak|ke andar|se neeche)/))){ max=+m[1]; t=t.replace(m[0],' '); }
+    if(priceOn&&(m=t.match(/(?:above|over|more than|min|>)\s*(\d+)/))){ min=+m[1]; t=t.replace(m[0],' '); }
+    else if(priceOn&&(m=t.match(/(\d+)\s*(?:se zyada|se ziada|se upar|se ooper)/))){ min=+m[1]; t=t.replace(m[0],' '); }
+    var terms=t.split(/\s+/).filter(Boolean);
+    _cache={q:q,p:priceOn,r:{terms:terms,max:max,min:min}}; return _cache.r;
+  }
+  window.snMatch=function(p,q){
+    var r=parse(q.toLowerCase().trim());
+    if(r.max!==null && p.price>r.max) return false;
+    if(r.min!==null && p.price<r.min) return false;
+    var hay=((p.name||'')+' '+(p.cat||'')+' '+(p.desc||'')+' '+(p.label||'')).toLowerCase();
+    return r.terms.every(function(w){ return hay.indexOf(w)>=0; });
+  };
+  function lev(a,b){
+    var m=a.length,n=b.length,d=[],i,j;
+    for(i=0;i<=m;i++){ d[i]=[i]; } for(j=1;j<=n;j++) d[0][j]=j;
+    for(i=1;i<=m;i++) for(j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    return d[m][n];
+  }
+  function didYouMean(q){
+    var w=(parse(q.toLowerCase()).terms[0]||''); if(w.length<3) return [];
+    var best={};
+    products.forEach(function(p){
+      if(p.hidden) return;
+      (p.name+' '+(p.cat||'')).toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/).forEach(function(x){
+        if(x.length<3) return;
+        var d=lev(w,x.slice(0,Math.max(w.length,3)));
+        if(d<=Math.max(1,Math.floor(w.length/4))){ if(best[x]===undefined||d<best[x]) best[x]=d; }
+      });
+    });
+    return Object.keys(best).sort(function(a,b){return best[a]-best[b];}).slice(0,3);
+  }
+  function hl(name,terms){
+    var h=esc(name);
+    terms.forEach(function(w){ if(w.length<1) return; try{ h=h.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>'); }catch(e){} });
+    return h;
+  }
+  function pop(){
+    return products.filter(function(p){return !p.hidden;}).sort(function(a,b){
+      return ((b.featured?1e6:0)+(b.views||0))-((a.featured?1e6:0)+(a.views||0));
+    }).slice(0,5);
+  }
+  function setQ(t){ si.value=t; si.dispatchEvent(new Event('input',{bubbles:true})); si.focus(); }
+  function row(html,cls,fn){ var d=document.createElement('div'); if(cls) d.className=cls; d.innerHTML=html; if(fn) d.addEventListener('click',fn); box.appendChild(d); return d; }
+
+  /* popular chips under recent searches (home only, empty box) */
+  var _onS=window.onSearch;
+  window.onSearch=function(){
+    var q=si.value.trim();
+    if((document.body.dataset.page||'home')!=='home'){ _onS(); return; }
+    _onS();                         /* keeps recent / tracking / grid refresh logic */
+    if(!q){
+      if(!F('srchPop',true)) return;
+      var c=document.createElement('div'); c.className='sg-chips';
+      c.innerHTML='<b style="width:100%;font-size:11px;color:var(--text3);text-transform:uppercase">🔥 Popular</b>';
+      pop().forEach(function(p){ var s=document.createElement('span'); s.textContent=p.name; s.addEventListener('click',function(){ setQ(p.name); }); c.appendChild(s); });
+      box.appendChild(c); box.classList.add('show'); return;
+    }
+    build(q);
+  };
+
+  function build(q){
+    var N=Math.max(1,Math.min(10,+F('srchMax',5)||5));
+    var track=box.querySelector('.sg-track'); box.innerHTML=''; if(track) box.appendChild(track);
+    var r=parse(q.toLowerCase());
+    var list=products.filter(function(p){ return !p.hidden && window.snMatch(p,q); });
+    /* categories */
+    var cl=q.toLowerCase();
+    (F('srchCat',true)?categories:[]).filter(function(c){ return r.terms.length&&c.name.toLowerCase().indexOf(r.terms[0])>=0; }).slice(0,2).forEach(function(c){
+      row((c.icon||'🏷️')+' <span>'+hl(c.name,r.terms)+'</span> <small style="margin-left:auto;color:var(--text3)">Category ›</small>','sg-cat',function(){
+        if(typeof closeSearch==='function') closeSearch(true); setCat(c.name); var g=document.getElementById('prodGrid'); if(g) g.scrollIntoView({behavior:'smooth',block:'start'});
+      });
+    });
+    /* price hint + sort pills */
+    if(r.max!==null||r.min!==null){ row('💰 Price: '+(r.min!==null?'Rs '+r.min+' se ':'')+(r.max!==null?'Rs '+r.max+' tak':'zyada'),'',null).style.cursor='default'; }
+    var pills=document.createElement('div'); pills.className='sg-pills';
+    [['price_low','💸 Sasta pehle'],['price_high','💎 Mehnga pehle'],['sale','🏷️ Sale']].forEach(function(x){
+      var s=document.createElement('span'); s.textContent=x[1];
+      var on=(x[0]==='sale')?(activeFilters.quick==='sale'):(activeSort===x[0]); if(on) s.className='on';
+      s.addEventListener('click',function(e){
+        e.stopPropagation();
+        if(x[0]==='sale') activeFilters.quick=(activeFilters.quick==='sale'?null:'sale'); else activeSort=(activeSort===x[0]?'popular':x[0]);
+        window.onSearch();
+      });
+      pills.appendChild(s);
+    });
+    if(F('srchSort',true)) box.appendChild(pills);
+    /* products */
+    if(!list.length){
+      var dm=F('srchFuzzy',true)?didYouMean(q):[];
+      if(dm.length){ var d=row('🤔 Kya aap yeh dhoond rahe hain?','sg-did',null); dm.forEach(function(w){ var b=document.createElement('b'); b.textContent=w; b.addEventListener('click',function(e){ e.stopPropagation(); setQ(w); }); d.appendChild(b); }); }
+      else row('Koi product nahi mila','',null);
+    } else {
+      list.slice(0,N).forEach(function(p){
+        var out=p.stock==='out', low=!out&&p.stockQty&&p.stockQty<(settings.lowStock||10);
+        var img=(p.images&&p.images[0])||(typeof ph==='function'?ph(p.name):'');
+        var hasVar=p.variants&&p.variants.length;
+        var d=row('<img src="'+img+'" data-n="'+esc(p.name)+'" onerror="imgFail(this)"><span class="sg-name"><span>'+hl(p.name,r.terms)+'</span>'+
+          (out?'<small class="out">Out of stock</small>':(low?'<small class="out">Sirf '+p.stockQty+' bache</small>':'<small>'+esc(p.cat||'General')+'</small>'))+'</span><span class="sg-price">'+fmt(p.price)+'</span>','',function(){ openDetail(p.id); });
+        if(!out && F('srchQuick',true)){
+          var a=document.createElement('span'); a.className='sg-add'; a.textContent=hasVar?'⋯':'+'; a.title=hasVar?'Options':'Add to cart';
+          a.addEventListener('click',function(e){ e.stopPropagation(); if(hasVar) openDetail(p.id); else { addToCart(p.id); a.textContent='✓'; setTimeout(function(){a.textContent='+';},900); } });
+          d.appendChild(a);
+        }
+      });
+      row(list.length>N?('Sab '+list.length+' results dekhein ›'):(list.length+' result'+(list.length>1?'s':'')),list.length>N?'sg-more':'sg-did',function(){
+        if(list.length<=N) return; box.classList.remove('show'); si.blur(); var g=document.getElementById('prodGrid'); if(g) g.scrollIntoView({behavior:'smooth',block:'start'});
+      });
+    }
+    box.classList.add('show');
+  }
+
+  si.addEventListener('focus',function(){ if(!si.value.trim() && (document.body.dataset.page||'home')==='home') window.onSearch(); });
+  /* arrow-key navigation inside dropdown */
+  si.addEventListener('keydown',function(e){
+    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;
+    var items=Array.prototype.filter.call(box.children,function(c){ return c.tagName==='DIV' && !c.classList.contains('sg-pills') && !c.classList.contains('sg-chips') && c.style.cursor!=='default'; });
+    if(!items.length||!box.classList.contains('show')) return;
+    e.preventDefault();
+    var i=items.findIndex(function(c){return c.classList.contains('sg-active');});
+    if(i>=0) items[i].classList.remove('sg-active');
+    i=e.key==='ArrowDown'?(i+1)%items.length:(i<=0?items.length-1:i-1);
+    items[i].classList.add('sg-active'); items[i].scrollIntoView({block:'nearest'});
+  },true);
+  si.addEventListener('keydown',function(e){
+    if(e.key!=='Enter') return;
+    var a=box.querySelector('.sg-active'); if(a){ e.preventDefault(); e.stopImmediatePropagation(); a.click(); }
+  },true);
 })();
 </script>
 </body>
