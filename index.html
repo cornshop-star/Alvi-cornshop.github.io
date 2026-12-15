@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:;">
 <title>ShopMart Final</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Poppins:wght@400;700;800&family=Pacifico&family=Orbitron:wght@400;700&family=Bebas+Neue&family=Playfair+Display:wght@400;700&family=Roboto:wght@400;700&family=Montserrat:wght@400;700&family=Raleway:wght@400;700&family=Ubuntu:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -3036,21 +3036,17 @@ updateActiveOrderWidget();
 })();
 </script>
 <script>
-/* ============ ADVERTISEMENT LCD ============
+/* ============ ADVERTISEMENT LCD v2 ============
    Website ke end (footer se pehle) mein TV. Admin > Store Features > "Advertisement LCD" se control.
-   Video link nahi => LCD OFF (kali screen). Link lagao => LCD ON aur video chalti hai. */
+   Source: YouTube / TikTok / Gallery (phone se video upload) / Direct link.
+   Video nahi => LCD OFF (kali screen). Gallery video Firebase "adv" mein chunks ki shakl mein jati hai. */
 (function(){
   'use strict';
-  if(typeof FX_SCHEMA!=='undefined'){
-    FX_SCHEMA.push(
-      ['📺 Advertisement LCD (website ke end mein)','','h'],
-      ['adPower','LCD power switch (OFF karne par screen band)','c',true],
-      ['adUrl','Video link: YouTube link ya .mp4 direct link (khali = LCD OFF)','t',''],
-      ['adCaption','LCD ke neeche likhai (optional)','t',''],
-      ['adMute','Video muted shuru ho (autoplay ke liye zaroori)','c',true],
-      ['adLoop','Video repeat hoti rahe','c',true]
-    );
-  }
+  var MAX_MB=10, CHUNK=800000;            /* CHUNK 4 ka multiple hona zaroori hai (base64) */
+  function $(id){ return document.getElementById(id); }
+  function say(m,t){ try{ toast(m,t||'success'); }catch(e){} }
+  function esc(s){ try{ return escapeHtml(String(s==null?'':s)); }catch(e){ return String(s==null?'':s); } }
+
   var css=document.createElement('style');
   css.textContent=
   '#adLcdWrap{margin:26px 0 18px;text-align:center}'+
@@ -3060,82 +3056,252 @@ updateActiveOrderWidget();
   '#adLcdWrap .lcd-screen.off{background:radial-gradient(ellipse at 30% 20%,#17171b 0%,#050506 60%,#000 100%)}'+
   '#adLcdWrap .lcd-screen.off::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 40%)}'+
   '#adLcdWrap .lcd-screen video,#adLcdWrap .lcd-screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}'+
+  '#adLcdWrap .lcd-msg{position:absolute;inset:0;display:grid;place-items:center;color:#9ca3af;font:600 13px Inter,Arial,sans-serif;text-align:center;padding:12px}'+
   '#adLcdWrap .lcd-screen.boot{animation:lcdOn .9s ease-out}'+
   '#adLcdWrap .lcd-led{position:absolute;bottom:7px;right:22px;width:7px;height:7px;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px #ff3b30}'+
   '#adLcdWrap .lcd-led.on{background:#34c759;box-shadow:0 0 8px #34c759}'+
   '#adLcdWrap .lcd-stand{width:70px;height:26px;margin:0 auto;background:linear-gradient(#1a1a1d,#2e2e33)}'+
   '#adLcdWrap .lcd-base{width:190px;height:9px;margin:0 auto;background:linear-gradient(#3a3a40,#1a1a1d);border-radius:0 0 12px 12px}'+
   '#adLcdWrap .lcd-cap{margin-top:10px;font-size:13px;font-weight:600;color:var(--text2,#666)}'+
+  '#adLcdWrap .lcd-open{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--brand,#007AFF);text-decoration:none}'+
+  '#lcdSaveBar{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:14px;background:linear-gradient(rgba(0,0,0,0),var(--bg,#F2F2F7) 35%)}'+
+  '#lcdSaveBar button{width:100%;padding:14px;border-radius:12px;background:var(--green,#34C759);color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(52,199,89,.35)}'+
   '@keyframes lcdOn{0%{filter:brightness(4);transform:scaleY(.03)}35%{filter:brightness(2.2);transform:scaleY(1)}100%{filter:brightness(1)}}';
   document.head.appendChild(css);
 
+  /* ---------- IndexedDB cache (customer ko har dafa 10MB dobara download na karni pare) ---------- */
+  function idb(){ return new Promise(function(res,rej){ var r=indexedDB.open('shopmart_ad',1); r.onupgradeneeded=function(){ r.result.createObjectStore('v'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }); }
+  function idbGet(k){ return idb().then(function(d){ return new Promise(function(res){ var q=d.transaction('v').objectStore('v').get(k); q.onsuccess=function(){ res(q.result||null); }; q.onerror=function(){ res(null); }; }); }).catch(function(){ return null; }); }
+  function idbSet(k,v){ return idb().then(function(d){ return new Promise(function(res){ var t=d.transaction('v','readwrite'); t.objectStore('v').put(v,k); t.oncomplete=res; t.onerror=res; }); }).catch(function(){}); }
+
+  /* ---------- Gallery video: Firebase se chunks utha kar Blob banana ---------- */
+  function b64ToBytes(s){ var bin=atob(s), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+  function fetchChunks(id,n,mime){
+    if(typeof cloudOn!=='function'||!cloudOn()||!(n>0)) return Promise.resolve(null);
+    var parts=new Array(n), i=0, fail=false;
+    function worker(){
+      if(i>=n||fail) return Promise.resolve();
+      var k=i++;
+      return fetch(_cu('adv/v'+id+'/'+k)).then(function(r){ return r.json(); }).then(function(s){ if(typeof s!=='string') fail=true; else parts[k]=b64ToBytes(s); }).catch(function(){ fail=true; }).then(worker);
+    }
+    return Promise.all([worker(),worker(),worker(),worker()]).then(function(){ return fail?null:new Blob(parts,{type:mime}); });
+  }
+  function getGallery(id,n,mime){
+    return idbGet('adv-'+id).then(function(b){
+      if(b) return b;
+      return fetchChunks(id,n,mime).then(function(blob){ if(blob) idbSet('adv-'+id,blob); return blob; });
+    });
+  }
+
+  /* ---------- Link samajhna ---------- */
+  function parse(u){
+    var m;
+    if(!/^https?:\/\//i.test(u)) return null;
+    if((m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i)))
+      return {t:'f',src:'https://www.youtube.com/embed/'+m[1]+'?autoplay=1&mute=__M__&loop=__L__&playlist='+m[1]+'&playsinline=1&rel=0&modestbranding=1',
+              portrait:/shorts\//i.test(u), open:'https://www.youtube.com/watch?v='+m[1], kind:'yt'};
+    if(/(?:vm|vt)\.tiktok\.com|tiktok\.com\/t\//i.test(u)) return {err:'TikTok ka chhota (short) link kaam nahi karta. Browser mein link kholein aur address bar ka poora link (tiktok.com/@naam/video/123...) paste karein.'};
+    if((m=u.match(/tiktok\.com\/(?:@[\w.\-]+\/video|embed\/v2|embed|v|player\/v1)\/(\d{8,})/i)))
+      return {t:'f',src:'https://www.tiktok.com/embed/v2/'+m[1],portrait:true,open:u,kind:'tt'};
+    if(/tiktok\.com/i.test(u)) return {err:'TikTok link mein video ID nahi mili. Poora link (tiktok.com/@naam/video/123...) paste karein.'};
+    if((m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/i)))
+      return {t:'f',src:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1&muted=__M__&loop=__L__&playsinline=1',open:u,kind:'vimeo'};
+    if((m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/i)))
+      return {t:'f',src:'https://drive.google.com/file/d/'+m[1]+'/preview',kind:'drive'};
+    return {t:'v',src:u,kind:'mp4'};
+  }
+
+  /* ---------- Website par LCD ---------- */
   var lastKey='', io=null;
-  function $(id){ return document.getElementById(id); }
   function ensure(){
     var w=$('adLcdWrap'); if(w) return w;
     var home=document.querySelector('#page-home .wrap'); if(!home) return null;
     var ft=$('siteFooter');
     w=document.createElement('div'); w.id='adLcdWrap';
-    w.innerHTML='<div class="lcd"><div class="lcd-bezel"><div class="lcd-screen off" id="lcdScreen"></div><div class="lcd-led" id="lcdLed"></div></div><div class="lcd-stand"></div><div class="lcd-base"></div></div><div class="lcd-cap" id="lcdCap"></div>';
+    w.innerHTML='<div class="lcd"><div class="lcd-bezel"><div class="lcd-screen off" id="lcdScreen"></div><div class="lcd-led" id="lcdLed"></div></div><div class="lcd-stand"></div><div class="lcd-base"></div></div><div class="lcd-cap" id="lcdCap"></div><a class="lcd-open" id="lcdOpen" target="_blank" rel="noopener" style="display:none"></a>';
     var parent=(ft&&ft.parentNode)||home;
     parent.insertBefore(w, ft&&ft.parentNode===parent?ft:null);
     return w;
   }
-  function parse(u){
-    var m;
-    if(/^\s*(javascript|data|vbscript):/i.test(u)) return null;
-    if((m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i)))
-      return {t:'f',src:'https://www.youtube.com/embed/'+m[1]+'?autoplay=1&mute=__M__&loop=__L__&playlist='+m[1]+'&playsinline=1&rel=0&modestbranding=1'};
-    if((m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/i)))
-      return {t:'f',src:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1&muted=__M__&loop=__L__&playsinline=1'};
-    if((m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/i)))
-      return {t:'f',src:'https://drive.google.com/file/d/'+m[1]+'/preview'};
-    return {t:'v',src:u};
+  function makeVideo(src,mute,loop,box){
+    var el=document.createElement('video');
+    el.muted=mute; el.defaultMuted=mute; el.loop=loop; el.controls=true; el.autoplay=true; el.preload='auto';
+    el.setAttribute('playsinline',''); el.setAttribute('webkit-playsinline',''); if(mute) el.setAttribute('muted','');
+        el.style.objectFit='cover';
+    el.onloadedmetadata=function(){ el.style.objectFit=(el.videoHeight>el.videoWidth)?'contain':'cover'; };
+    el.onerror=function(){ var p=el.parentNode; if(p) p.innerHTML='<div class="lcd-msg">⚠️ Video nahi chal saki.<br>Link ya video format check karein (MP4 best hai).</div>'; };
+    el.src=src;
+    return el;
+  }
+  function watch(el,scr){
+    if(!('IntersectionObserver' in window)) return;
+    io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var p=el.play(); if(p&&p.catch) p.catch(function(){}); } else el.pause(); }); },{threshold:.35});
+    io.observe(scr);
+  }
+  function whenVisible(el,fn){
+    if(!('IntersectionObserver' in window)){ fn(); return; }
+    var o=new IntersectionObserver(function(es){ if(es.some(function(e){ return e.isIntersecting; })){ o.disconnect(); fn(); } },{rootMargin:'400px'});
+    o.observe(el);
+  }
+  function mountGallery(key,scr,box,mute,loop){
+    var id=String(fx('adGalId','')), n=+fx('adGalN',0), mime=String(fx('adGalMime','video/mp4'));
+    scr.innerHTML='<div class="lcd-msg">⏳ Video load ho rahi hai...</div>';
+    whenVisible(scr,function(){
+      if(lastKey!==key) return;
+      getGallery(id,n,mime).then(function(blob){
+        if(lastKey!==key) return;
+        if(!blob){ scr.innerHTML='<div class="lcd-msg">⚠️ Video load nahi hui.<br>Admin dobara upload kare.</div>'; return; }
+        scr.innerHTML='';
+        var el=makeVideo(URL.createObjectURL(blob),mute,loop,box); scr.appendChild(el); watch(el,scr);
+      });
+    });
+  }
+  function currentRaw(src){
+    var k={yt:'adYt',tt:'adTt',link:'adUrl'}[src];
+    return k?String(fx(k,'')||'').trim():'';
   }
   function applyAd(){
     var w=ensure(); if(!w) return;
-    var scr=$('lcdScreen'), led=$('lcdLed'), cap=$('lcdCap');
-    var url=String(fx('adUrl','')).trim(), power=fx('adPower',true)!==false;
-    var mute=fx('adMute',true)!==false, loop=fx('adLoop',true)!==false;
+    var scr=$('lcdScreen'), led=$('lcdLed'), cap=$('lcdCap'), open=$('lcdOpen'), box=w.querySelector('.lcd');
+    var power=fx('adPower',true)!==false, mute=fx('adMute',true)!==false, loop=fx('adLoop',true)!==false;
+    var src=fx('adSrc','')||'link', raw=currentRaw(src), gid=src==='gal'?String(fx('adGalId','')):'';
     cap.textContent=String(fx('adCaption','')||'');
-    var info=(power&&url)?parse(url):null;
-    var key=[!!info,url,mute,loop].join('|');
+    var key=[power,src,raw,gid,mute,loop].join('|');
     if(key===lastKey) return;
     lastKey=key;
     if(io){ io.disconnect(); io=null; }
-    scr.innerHTML=''; scr.classList.remove('boot');
-    if(!info){                       /* LCD OFF */
-      scr.className='lcd-screen off'; led.className='lcd-led'; return;
-    }
-    scr.className='lcd-screen'; led.className='lcd-led on';   /* LCD ON */
+    scr.innerHTML=''; scr.classList.remove('boot'); box.classList.remove('portrait'); open.style.display='none';
+    var info=null;
+    if(power){ if(src==='gal'){ if(gid) info={t:'g'}; } else if(raw){ info=parse(raw); if(info&&info.err) info=null; } }
+    if(!info){ scr.className='lcd-screen off'; led.className='lcd-led'; return; }      /* LCD OFF */
+    scr.className='lcd-screen'; led.className='lcd-led on';                            /* LCD ON */
     void scr.offsetWidth; scr.classList.add('boot');
+    if(info.open){ open.href=info.open; open.textContent='▶ Video nahi chal rahi? Yahan dabayen'; open.style.display='inline-block'; }
+    if(info.t==='g'){ mountGallery(key,scr,box,mute,loop); return; }
     var el;
-    if(info.t==='v'){
-      el=document.createElement('video');
-      el.src=info.src; el.muted=mute; el.loop=loop; el.controls=true; el.preload='metadata';
-      el.setAttribute('playsinline',''); el.setAttribute('webkit-playsinline','');
-    } else {
-      el=document.createElement('iframe');
-      el.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');
-      el.setAttribute('allowfullscreen',''); el.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
-      el.setAttribute('data-src',info.src.replace('__M__',mute?'1':'0').replace('__L__',loop?'1':'0'));
-    }
+    if(info.t==='v'){ el=makeVideo(info.src,mute,loop,box); scr.appendChild(el); watch(el,scr); return; }
+    el=document.createElement('iframe');
+    el.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');
+    el.setAttribute('allowfullscreen',''); el.setAttribute('loading','lazy'); el.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+    el.src=info.src.replace('__M__',mute?'1':'0').replace('__L__',loop?'1':'0');
     scr.appendChild(el);
-    if('IntersectionObserver' in window){
-      io=new IntersectionObserver(function(es){
-        es.forEach(function(e){
-          if(el.tagName==='VIDEO'){ if(e.isIntersecting){ var p=el.play(); if(p&&p.catch) p.catch(function(){}); } else el.pause(); }
-          else if(e.isIntersecting && !el.getAttribute('src')) el.setAttribute('src',el.getAttribute('data-src'));
-        });
-      },{threshold:.35});
-      io.observe(scr);
-    } else if(el.tagName==='IFRAME') el.setAttribute('src',el.getAttribute('data-src'));
+    if(info.kind==='tt') fitTikTok(el,scr);
+  }
+  function fitTikTok(el,scr){
+    function fit(){
+      if(!el.parentNode) return;
+      var s=(scr.clientHeight||300)/575;
+      el.style.cssText='position:absolute;top:0;left:50%;width:325px;height:575px;max-width:none;border:0;transform-origin:0 0;transform:translateX('+(-162.5*s)+'px) scale('+s+')';
+    }
+    fit(); window.addEventListener('resize',fit); setTimeout(fit,300);
   }
   window._applyAd=applyAd;
   var _afx=window.applyFx;
   if(typeof _afx==='function') window.applyFx=function(){ var r=_afx.apply(this,arguments); try{ applyAd(); }catch(e){} return r; };
   setInterval(function(){ try{ applyAd(); }catch(e){} },2000);
   setTimeout(function(){ try{ applyAd(); }catch(e){} },600);
+
+  /* ---------- Admin: Store Features ke andar LCD card + Save button ---------- */
+  function galStatus(){
+    var id=fx('adGalId','');
+    if(!id) return 'Abhi koi video upload nahi hai.';
+    return '✓ '+esc(fx('adGalName','video'))+' ('+((+fx('adGalSize',0))/1048576).toFixed(1)+' MB) upload hai';
+  }
+  function swRow(k,label,def){
+    var v=fx(k,def);
+    return '<div class="list" style="margin-bottom:6px"><div class="li"><div class="t"><strong>'+label+'</strong></div><label class="sw"><input type="checkbox" '+(v!==false&&v?'checked':'')+' onchange="fxSet(\''+k+'\',this.checked)"><span class="sw-sl"></span></label></div></div>';
+  }
+  function linkFld(id,k,label,ph){
+    return '<div class="fld"><label>'+label+'</label><input type="text" id="'+id+'" value="'+esc(fx(k,''))+'" placeholder="'+ph+'" onchange="lcdSetLink(\''+k+'\',this.value)"></div>';
+  }
+  function adminHtml(){
+    var src=fx('adSrc','')||'link';
+    var tabs=[['yt','▶️ YouTube'],['tt','🎵 TikTok'],['gal','🖼️ Gallery'],['link','🔗 Link / MP4']];
+    var h='<div class="prbox" id="lcdAdm" style="margin-top:18px"><h4>📺 Advertisement LCD (website ke end mein)</h4>';
+    h+=swRow('adPower','LCD power switch (OFF karne par screen band)',true);
+    h+='<div class="filterbar" style="margin:10px 0">'+tabs.map(function(t){ return '<button type="button" class="fbtn'+(src===t[0]?' active':'')+'" data-lt="'+t[0]+'" data-l="'+t[1]+'" onclick="lcdTab(\''+t[0]+'\')">'+(src===t[0]?'✅ ':'')+t[1]+'</button>'; }).join('')+'</div><p class="small" style="margin:-4px 0 10px">Sirf ✅ wala tab LCD par chalta hai — baqi sab band rehte hain.</p>';
+    h+='<div data-lp="yt" style="display:'+(src==='yt'?'block':'none')+'">'+linkFld('lcdYt','adYt','YouTube video ka link','https://youtu.be/xxxxxxxxxxx')+'</div>';
+    h+='<div data-lp="tt" style="display:'+(src==='tt'?'block':'none')+'">'+linkFld('lcdTt','adTt','TikTok video ka poora link','https://www.tiktok.com/@naam/video/1234567890123456789')+'<p class="small">Chhota link (vm.tiktok.com) kaam nahi karta — browser mein khol kar poora link copy karein.</p></div>';
+    h+='<div data-lp="gal" style="display:'+(src==='gal'?'block':'none')+'"><input type="file" id="lcdFile" accept="video/*" style="display:none" onchange="lcdPick(this)">'+
+       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn btn-p btn-sm" onclick="document.getElementById(\'lcdFile\').click()">📱 Gallery se video chunein</button><button type="button" class="btn btn-s btn-sm" onclick="lcdRemove()">🗑️ Video hatayen</button></div>'+
+       '<div class="small" id="lcdGalSt">'+galStatus()+'</div><p class="small">Video '+MAX_MB+' MB se choti ho (MP4 best). Upload ke baad customers ko bhi nazar aayegi.</p></div>';
+    h+='<div data-lp="link" style="display:'+(src==='link'?'block':'none')+'">'+linkFld('lcdUrl','adUrl','Video link (.mp4 direct, Vimeo, ya YouTube bhi chalega)','https://example.com/ad.mp4')+'</div>';
+    h+='<div class="fld"><label>LCD ke neeche likhai (optional)</label><input type="text" value="'+esc(fx('adCaption',''))+'" onchange="fxSet(\'adCaption\',this.value)"></div>';
+    h+=swRow('adMute','Video muted shuru ho (autoplay ke liye zaroori)',true);
+    h+=swRow('adLoop','Video repeat hoti rahe',true);
+    return h+'</div>';
+  }
+  window.lcdTab=function(t){
+    var a=$('lcdAdm'); if(!a) return;
+    a.querySelectorAll('[data-lt]').forEach(function(b){ var on=b.getAttribute('data-lt')===t; b.classList.toggle('active',on); b.textContent=(on?'✅ ':'')+b.getAttribute('data-l'); });
+    a.querySelectorAll('[data-lp]').forEach(function(p){ p.style.display=p.getAttribute('data-lp')===t?'block':'none'; });
+    fxSet('adSrc',t);
+  };
+  window.lcdSetLink=function(k,v){
+    v=String(v||'').trim(); fxSet(k,v);
+    if(!v) return;
+    var i=parse(v);
+    if(!i) say('Link https:// se shuru hona chahiye','error');
+    else if(i.err) say(i.err,'error');
+    else if(k==='adYt'&&i.kind!=='yt') say('Yeh YouTube ka link nahi lag raha','error');
+    else if(k==='adTt'&&i.kind!=='tt') say('Yeh TikTok ka link nahi lag raha','error');
+  };
+  window.lcdPick=function(inp){ var f=inp.files&&inp.files[0]; inp.value=''; if(f) lcdUpload(f); };
+  async function lcdUpload(file){
+    var st=$('lcdGalSt'); function stat(t){ if(st) st.textContent=t; }
+    if(!/^video\//i.test(file.type||'') && !/\.(mp4|webm|mov|m4v)$/i.test(file.name||'')){ say('Sirf video file chunein','error'); return; }
+    if(file.size>MAX_MB*1048576){ say('Video '+(file.size/1048576).toFixed(1)+' MB hai — '+MAX_MB+' MB se choti chahiye. Pehle chhoti/compress karein.','error'); return; }
+    var id=String(Date.now()), mime=file.type||'video/mp4';
+    try{
+      stat('⏳ Video parh raha hoon...');
+      var b64=await new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ var s=String(r.result); res(s.slice(s.indexOf(',')+1)); }; r.onerror=function(){ rej(r.error||new Error('file read')); }; r.readAsDataURL(file); });
+      var n=Math.ceil(b64.length/CHUNK);
+      if(typeof cloudOn==='function'&&cloudOn()){
+        for(var i=0;i<n;i++){
+          stat('☁️ Upload ho rahi hai... '+Math.round(i/n*100)+'%');
+          var r=await fetch(_cu('adv/v'+id+'/'+i),{method:'PUT',body:JSON.stringify(b64.slice(i*CHUNK,(i+1)*CHUNK))});
+          if(!r.ok) throw new Error('Firebase '+r.status+' — Rules mein "adv" par write allow karein');
+        }
+      }
+      await idbSet('adv-'+id,new Blob([file],{type:mime}));
+      var old=String(fx('adGalId',''));
+      settings.fx=settings.fx||{};
+      settings.fx.adSrc='gal'; settings.fx.adGalId=id; settings.fx.adGalN=n; settings.fx.adGalMime=mime; settings.fx.adGalName=file.name; settings.fx.adGalSize=file.size;
+      save(); applyFx();
+      if(old && typeof cloudOn==='function'&&cloudOn()) fetch(_cu('adv/v'+old),{method:'DELETE'}).catch(function(){});
+      stat(galStatus()); say('✓ Video LCD mein lag gayi','success');
+    }catch(e){ stat('❌ Upload fail: '+(e&&e.message||e)); say('Video upload fail hui','error'); }
+  }
+  window.lcdRemove=function(){
+    var id=String(fx('adGalId',''));
+    if(!id){ say('Koi video upload nahi hai','error'); return; }
+    if(!confirm('LCD se gallery video hata dein?')) return;
+    settings.fx=settings.fx||{};
+    ['adGalId','adGalN','adGalMime','adGalName','adGalSize'].forEach(function(k){ delete settings.fx[k]; });
+    save(); applyFx();
+    if(typeof cloudOn==='function'&&cloudOn()) fetch(_cu('adv/v'+id),{method:'DELETE'}).catch(function(){});
+    var st=$('lcdGalSt'); if(st) st.textContent=galStatus();
+    say('✓ Video hata di','success');
+  };
+  /* Save button: har field ki value pakki karta hai + cloud mein foran bhejta hai */
+  window.fxSaveAll=function(){
+    var b=$('fxBody'); if(!b) return;
+    try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+    b.querySelectorAll('input:not([type=checkbox]):not([type=file]),textarea').forEach(function(e){ e.dispatchEvent(new Event('change')); });
+    try{ save(); }catch(e){}
+    try{ applyFx(); }catch(e){}
+    var cb=$('cloudBadge'); if(cb) cb.click();
+    say('✓ Save ho gaya','success');
+  };
+  var _rf=window.renderFx;
+  if(typeof _rf==='function') window.renderFx=function(){
+    var r=_rf.apply(this,arguments), b=$('fxBody');
+    if(b){
+      b.insertAdjacentHTML('beforeend',adminHtml());
+      b.insertAdjacentHTML('beforeend','<div id="lcdSaveBar"><button type="button" onclick="fxSaveAll()">💾 Save Changes</button></div>');
+    }
+    return r;
+  };
 })();
 </script>
 <script>
