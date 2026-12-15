@@ -852,6 +852,10 @@ header.search-open{z-index:120!important}
               <div class="li"><span class="i">🎨</span><div class="t"><strong>Apne rang lagayen</strong></div><label class="sw"><input type="checkbox" id="dpSplCustom"><span class="sw-sl"></span></label></div></div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="mt"><div class="fld"><label>Rang 1</label><input id="dpSplC1" type="color" value="#007AFF"></div><div class="fld"><label>Rang 2</label><input id="dpSplC2" type="color" value="#AF52DE"></div></div>
               <button class="btn btn-s btn-sm" onclick="previewSplash()">👁️ Save karke dekhein</button></div>
+            <div class="prbox"><h4>🔕 Popups control (website khulte hi aane wale)</h4>
+              <div class="list"><div class="li"><span class="i">🚫</span><div class="t"><strong>Sab popups band karein</strong><small>Welcome popup, naya-order popup aur "just bought" popup sab band</small></div><label class="sw"><input type="checkbox" id="dpAllPopOff"><span class="sw-sl"></span></label></div>
+              <div class="li"><span class="i">🔔</span><div class="t"><strong>Naya order popup (upar wala) dikhayen</strong><small>Sirf admin ko dikhta hai. Band karne se upar ka popup/message nahi aayega</small></div><label class="sw"><input type="checkbox" id="dpOrderPopOn"><span class="sw-sl"></span></label></div></div>
+              <button class="btn btn-p btn-sm mt" onclick="saveDisplay()">💾 Save</button></div>
             <div class="prbox"><h4>🎉 Welcome popup (jo box beech mein aata hai)</h4>
               <div class="list"><div class="li"><span class="i">🎁</span><div class="t"><strong>Popup dikhayen</strong></div><label class="sw"><input type="checkbox" id="dpPopOn"><span class="sw-sl"></span></label></div>
               <div class="li"><span class="i">🔁</span><div class="t"><strong>Har dafa dikhayen</strong><small>Band ho to har visit mein sirf ek dafa</small></div><label class="sw"><input type="checkbox" id="dpPopEvery"><span class="sw-sl"></span></label></div></div>
@@ -2910,7 +2914,8 @@ function startOrderMonitor(){
     const panel = document.getElementById('adminPanel');
     const isAdmin = !!panel && !panel.classList.contains('hidden');
     const pop = document.getElementById('newOrderPopup');
-    if(!isAdmin && pop && pop.classList.contains('show')) pop.classList.remove('show');
+    if((!isAdmin || !orderPopAllowed()) && pop && pop.classList.contains('show')) pop.classList.remove('show');
+    if(Date.now() - _bootT < 6000){ lastOrderCount = orders.length; return; }
     if(orders.length > lastOrderCount){
       const o = orders[orders.length - 1];
       lastOrderCount = orders.length;
@@ -2918,8 +2923,11 @@ function startOrderMonitor(){
     }
   }, 1500);
 }
+var _bootT = Date.now();
+function orderPopAllowed(){ const x = settings.ext || {}; return !x.allPopOff && x.orderPopOff !== true; }
 function triggerNewOrderAlert(order){
   pendingNewOrder = order;
+  if(!orderPopAllowed()){ playAlertSound(); return; }
   const popup = document.getElementById('newOrderPopup');
   if(popup){
     document.getElementById('noCustomer').textContent = order.customer;
@@ -2995,11 +3003,11 @@ function changeFont(f){settings.font=f;settings.editor=settings.editor||{};setti
 function loadDisplay(){const x=settings.ext||{};const cs=prEl('dpCur');if(cs)cs.innerHTML=Object.keys(CUR).map(k=>`<option value="${k}"${k===(settings.currency||'PKR')?' selected':''}>${k} — ${CUR[k].name}</option>`).join('');
   ['USD','AED','SAR','GBP','EUR'].forEach(k=>prSet('rate'+k,rateOf(k)));populateFontSel(prEl('dpFont'));const f=(settings.editor&&settings.editor.font)||settings.font;prSet('dpFont',f);const pv=prEl('dpFontPrev');if(pv)pv.style.fontFamily="'"+f+"',sans-serif";
   prSet('dpEmoji',x.emoji||'🛒');prSet('dpFb',x.fb);prSet('dpIg',x.ig);prSet('dpTt',x.tt);prSet('dpYt',x.yt);prChk('dpWaOn',x.waOn);prSet('dpWaMsg',x.waMsg||'Hello! I have a question about your store.');
-  prChk('dpPopOn',x.popOn);prSet('dpPopTitle',x.popTitle||'Welcome! 🎉');prSet('dpPopText',x.popText||'Fresh deals every day. Enjoy shopping!');prSet('dpPopBtn',x.popBtn||'Start Shopping');
+  prChk('dpAllPopOff',!!x.allPopOff);prChk('dpOrderPopOn',x.orderPopOff!==true);prChk('dpPopOn',x.popOn);prSet('dpPopTitle',x.popTitle||'Welcome! 🎉');prSet('dpPopText',x.popText||'Fresh deals every day. Enjoy shopping!');prSet('dpPopBtn',x.popBtn||'Start Shopping');
   prChk('dpSplOn',x.splashOn!==false);prSet('dpSplTitle',x.splashTitle);prSet('dpSplSub',x.splashSub);prSet('dpSplSecs',x.splashSecs||2);prChk('dpSplLogo',x.splashLogo!==false);prChk('dpSplCustom',!!x.splashCustom);prSet('dpSplC1',x.splashC1||'#007AFF');prSet('dpSplC2',x.splashC2||'#AF52DE');
   prSet('dpPopEmoji',x.popEmoji||'🎁');prSet('dpPopUrl',x.popUrl);prChk('dpPopEvery',!!x.popEvery);popImgPreview();}
 function saveDisplay(){const x=settings.ext=settings.ext||{};x.emoji=Array.from(prGet('dpEmoji').trim()).slice(0,2).join('')||'🛒';x.fb=prGet('dpFb').trim();x.ig=prGet('dpIg').trim();x.tt=prGet('dpTt').trim();x.yt=prGet('dpYt').trim();
-  x.waOn=prChk('dpWaOn');x.waMsg=prGet('dpWaMsg').trim();x.popOn=prChk('dpPopOn');x.popTitle=prGet('dpPopTitle').trim();x.popText=prGet('dpPopText').trim();x.popBtn=prGet('dpPopBtn').trim();
+  x.waOn=prChk('dpWaOn');x.waMsg=prGet('dpWaMsg').trim();x.allPopOff=prChk('dpAllPopOff');x.orderPopOff=!prChk('dpOrderPopOn');x.popOn=prChk('dpPopOn');x.popTitle=prGet('dpPopTitle').trim();x.popText=prGet('dpPopText').trim();x.popBtn=prGet('dpPopBtn').trim();
   x.splashOn=prChk('dpSplOn');x.splashTitle=prGet('dpSplTitle').trim();x.splashSub=prGet('dpSplSub').trim();x.splashSecs=Math.max(1,Math.min(8,Math.round(+prGet('dpSplSecs')||2)));x.splashLogo=prChk('dpSplLogo');x.splashCustom=prChk('dpSplCustom');x.splashC1=prGet('dpSplC1')||'#007AFF';x.splashC2=prGet('dpSplC2')||'#AF52DE';
   x.popEmoji=Array.from(prGet('dpPopEmoji').trim()).slice(0,2).join('')||'🎁';x.popUrl=prGet('dpPopUrl').trim();x.popEvery=prChk('dpPopEvery');save();applySettings();toast('✓ Saved','success');}
 function safeUrl(u){u=(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const p=new URL(u);return(p.protocol==='http:'||p.protocol==='https:')?p.href:'';}catch(e){return '';}}
@@ -3007,7 +3015,7 @@ function socialHtml(){const x=settings.ext||{};const h=[['fb','Facebook'],['ig',
 function applyExtras(){const x=settings.ext||{};let w=prEl('waFloat');if(x.waOn){if(!w){w=document.createElement('a');w.id='waFloat';w.title='WhatsApp';w.textContent='💬';w.onclick=()=>openWA(shopWA(),(settings.ext&&settings.ext.waMsg)||'Hello!');document.body.appendChild(w);}w.classList.add('show');}else if(w)w.classList.remove('show');}
 function showWelcome(force){
   const x = settings.ext || {};
-  if(!force && (!x.popOn || document.body.classList.contains('admin-mode'))) return;
+  if(!force && (!x.popOn || x.allPopOff || document.body.classList.contains('admin-mode'))) return;
   const old = prEl('wpOv'); if(old){ if(!force) return; old.remove(); }
   if(!force && !x.popEvery){ try{ if(sessionStorage.getItem('sn_wp')) return; sessionStorage.setItem('sn_wp','1'); }catch(e){} }
   const img = (typeof x.popImg === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(x.popImg)) ? x.popImg : '';
@@ -3273,7 +3281,7 @@ updateActiveOrderWidget();
   /* ---- Live sales popup ---- */
   var liveT=null;
   function showLive(){
-    if(!fx('liveSales',false)||document.body.classList.contains('admin-mode')) return;
+    if(!fx('liveSales',false)||(settings.ext&&settings.ext.allPopOff)||document.body.classList.contains('admin-mode')) return;
     var L=String(fx('liveNames','Ali|Lahore\nSara|Karachi\nAhmed|Islamabad\nFatima|Faisalabad\nUsman|Multan')).split('\n').map(function(x){return x.trim();}).filter(Boolean);
     var ps=(typeof products!=='undefined'?products:[]).filter(function(p){return p&&!p.hidden&&p.stock!=='out';});
     if(!L.length||!ps.length) return;
@@ -4205,8 +4213,14 @@ updateActiveOrderWidget();
   function cartBarUpd(){
     var b=$('cartBar'); if(!b){ b=document.createElement('div'); b.id='cartBar'; b.onclick=function(){ if(typeof openCart==='function') openCart(); }; document.body.appendChild(b); }
     var n=0,t=0; try{ n=cartCount(); t=cartTotal(); }catch(e){}
-    if(fx('cartBar',true)&&n>0){ b.innerHTML='<span>🛒 '+n+(n===1?' item':' items')+' • '+escapeHtml(fmt(t))+'</span><small>Cart dekhein →</small>'; b.classList.add('show'); }
-    else b.classList.remove('show');
+    var prev=window._cbLast; window._cbLast=n;
+    if(!fx('cartBar',true)||n===0){ clearTimeout(window._cbT); b.classList.remove('show'); return; }
+    /* sirf tab dikhao jab naya item add ho; aik dafa aa kar 3 second baad chali jaye */
+    if(prev!==undefined && n>prev){
+      b.innerHTML='<span>🛒 '+n+(n===1?' item':' items')+' • '+escapeHtml(fmt(t))+'</span><small>Cart dekhein →</small>';
+      b.classList.add('show');
+      clearTimeout(window._cbT); window._cbT=setTimeout(function(){ b.classList.remove('show'); },3000);
+    } else if(n<prev){ clearTimeout(window._cbT); b.classList.remove('show'); }
   }
   ['applyFx','applySettings','updateBadge'].forEach(function(n){
     var o=window[n]; if(typeof o!=='function') return;
