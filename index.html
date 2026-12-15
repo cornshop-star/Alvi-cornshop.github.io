@@ -57,6 +57,8 @@ header{position:sticky;top:3px;z-index:50;background:var(--glass);backdrop-filte
 .hero h1{font-size:clamp(26px,5vw,42px);font-weight:900;line-height:1.1;margin-bottom:10px;letter-spacing:-1px}
 .hero p{opacity:.95;margin-bottom:20px;font-size:15px;max-width:440px}
 .hero button{background:#fff;color:var(--brand);padding:12px 26px;border-radius:50px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.rw-pill{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:13px;font-weight:700;color:var(--text);box-shadow:var(--shadow)}
+.rw-pill b{color:var(--brand);font-size:16px}
 #visitorWidget{display:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:16px;border-radius:14px;margin-bottom:18px;box-shadow:0 8px 24px rgba(16,185,129,.3);position:relative}
 #visitorWidget.show{display:block}
 #activeOrderWidget{display:none;background:linear-gradient(135deg,#007AFF,#5E5CE6);color:#fff;padding:16px;border-radius:14px;margin-bottom:18px;box-shadow:0 8px 24px rgba(0,122,255,.3)}
@@ -362,6 +364,52 @@ body.srch-off #searchBtn,body.srch-off header .searchwrap{display:none!important
 body.srch-always:not(.admin-mode):not(.srch-off) header .searchwrap{display:block;margin-top:10px}
 body.srch-always #searchBtn{display:none}
 body.srch-novoice .mic{display:none!important}
+
+/* ===== FIX: smart header - neeche scroll par upar chala jaye, upar scroll par wapis aaye; height kabhi nahi badalti (no jitter) ===== */
+header{position:-webkit-sticky!important;position:sticky!important;top:0!important;will-change:transform!important;transform:translate3d(0,0,0)!important;transition:transform .3s cubic-bezier(.4,0,.2,1),box-shadow .3s!important}
+header.hide{transform:translate3d(0,-110%,0)!important;box-shadow:none!important}
+header.scrolled .chips{max-height:48px!important;opacity:1!important;overflow:visible!important;pointer-events:auto!important}
+header.scrolled .hrow{margin-bottom:10px!important}
+header.scrolled .brand-logo{transform:none!important}
+.hrow{gap:6px;flex-wrap:nowrap}
+.brand{min-width:0;white-space:nowrap;flex-wrap:nowrap;font-size:clamp(14px,4.6vw,20px)}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hrow .hbtn{flex:none}
+@media(max-width:420px){.hbtn{width:34px;height:34px;font-size:14px}.avatar-btn{width:34px;height:34px}}
+
+/* ===== FIX: search kholne par chips dropdown ke neeche overlap na hon + browser/Daraz style list ===== */
+header.search-open .chips{display:none!important}
+header.search-open{z-index:120!important}
+.sugg{z-index:130!important;background:var(--bg2)!important;padding:6px 0!important;max-height:70vh}
+.sugg>div{border-radius:0!important;padding:11px 14px!important}
+.sugg .sg-head{display:flex;align-items:center;font-size:11px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;cursor:default;padding:8px 14px 4px!important}
+.sugg .sg-head:hover{background:none}
+.sugg .sg-term{gap:12px;padding:6px 14px!important}
+.sugg .sg-term .tic{font-size:14px;opacity:.55;flex:none}
+.sugg .sg-term .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugg .sg-term .tx b{font-weight:800}
+.sugg .sg-term .cnt{font-size:10px;color:var(--text3);flex:none}
+.sugg .sg-term .fill{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--text3);font-size:16px;flex:none}
+.sugg .sg-term .fill:active{background:var(--fill)}
+.sugg .sg-top .tic{opacity:1}
+.sugg .sg-sep{height:1px;background:var(--border);margin:4px 0;padding:0!important;cursor:default}
+.sugg .sg-chips{padding:6px 14px 10px!important}
+
+/* ===== Search engine style results + trending strip ===== */
+#trendStrip{margin:4px 0 14px}
+#trendStrip .th{font-size:12px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+#trendStrip .tr{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+#trendStrip .tr::-webkit-scrollbar{display:none}
+#trendStrip .tr button{flex:none;background:var(--bg2);border:1px solid var(--border);border-radius:50px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--text);box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
+#trendStrip .tr button:active{transform:scale(.94)}
+#trendStrip .tr button:hover{border-color:var(--brand);color:var(--brand)}
+.res-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.res-bar b{font-size:13px}.res-bar button{background:var(--fill);border-radius:50px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--text)}
+.res-note{background:rgba(0,122,255,.1);color:var(--brand);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
+.res-empty{grid-column:1/-1;text-align:center;padding:30px 12px}
+.res-empty h3{margin:8px 0 4px}.res-empty p{color:var(--text3);font-size:13px;margin-bottom:12px}
+.res-empty .tr2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.res-empty .tr2 button{background:var(--fill);border-radius:50px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--text)}
 </style>
 </head>
 <body data-theme="light" data-page="home">
@@ -396,16 +444,7 @@ body.srch-novoice .mic{display:none!important}
       <p id="heroSub">Premium products, unbeatable prices, secure payments.</p>
       <button onclick="document.getElementById('productsSec').scrollIntoView({behavior:'smooth'})">Shop Now →</button>
     </div>
-    <div id="visitorWidget">
-      <div style="display:flex;align-items:center;gap:14px">
-        <div style="width:44px;height:44px;background:rgba(255,255,255,.2);border-radius:50%;display:grid;place-items:center;font-size:22px;position:relative">👁️<span style="position:absolute;top:0;right:0;width:12px;height:12px;background:#fff;border-radius:50%;box-shadow:0 0 0 2px #10b981;animation:pulse 1.5s infinite"></span></div>
-        <div style="flex:1"><div style="font-size:11px;opacity:.9;font-weight:600;text-transform:uppercase">Live Right Now</div><div style="font-size:26px;font-weight:900;line-height:1;margin-top:2px"><span id="liveCount">0</span> <span style="font-size:13px;opacity:.85">visitors online</span></div></div>
-        <div style="text-align:right;font-size:11px;opacity:.9"><div>🟢 LIVE</div><div id="liveTime" style="font-size:10px;opacity:.8"></div></div>
-      </div>
-      <div style="display:flex;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.2);font-size:11px">
-        <div><b id="peakVisitors">0</b> Peak</div><div><b id="todayVisitors">0</b> Today</div><div><b id="weekVisitors">0</b> Week</div><div style="margin-left:auto"><b id="uniqueVisitors">0</b> Unique</div>
-      </div>
-    </div>
+    <button class="rw-pill" onclick="go('rewards')"><span>🎁 Daily Rewards &nbsp;•&nbsp; 🧺 Rashan Planner</span><b>→</b></button>
     <div id="activeOrderWidget">
       <div style="display:flex;align-items:center;gap:12px">
         <div style="font-size:32px">🚚</div>
@@ -425,6 +464,21 @@ body.srch-novoice .mic{display:none!important}
   </div>
 </div>
 
+<div id="page-rewards" class="page"><div class="wrap">
+    <div class="shead" id="rwHead"><h2>🎁 Rewards &amp; Tools</h2></div>
+    <div id="rwTop"></div>
+    <div id="rwBottom"></div>
+    <div id="visitorWidget">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:44px;height:44px;background:rgba(255,255,255,.2);border-radius:50%;display:grid;place-items:center;font-size:22px;position:relative">👁️<span style="position:absolute;top:0;right:0;width:12px;height:12px;background:#fff;border-radius:50%;box-shadow:0 0 0 2px #10b981;animation:pulse 1.5s infinite"></span></div>
+        <div style="flex:1"><div style="font-size:11px;opacity:.9;font-weight:600;text-transform:uppercase">Live Right Now</div><div style="font-size:26px;font-weight:900;line-height:1;margin-top:2px"><span id="liveCount">0</span> <span style="font-size:13px;opacity:.85">visitors online</span></div></div>
+        <div style="text-align:right;font-size:11px;opacity:.9"><div>🟢 LIVE</div><div id="liveTime" style="font-size:10px;opacity:.8"></div></div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.2);font-size:11px">
+        <div><b id="peakVisitors">0</b> Peak</div><div><b id="todayVisitors">0</b> Today</div><div><b id="weekVisitors">0</b> Week</div><div style="margin-left:auto"><b id="uniqueVisitors">0</b> Unique</div>
+      </div>
+    </div>
+  </div></div>
 <div id="page-wishlist" class="page"><div class="wrap"><div class="shead"><h2>❤️ Wishlist</h2></div><div class="grid" id="wishGrid"></div></div></div>
 <div id="page-orders" class="page"><div class="wrap"><div class="shead"><h2>📦 My Orders</h2></div><div id="ordersList"></div></div></div>
 <div id="page-notifications" class="page"><div class="wrap"><div class="shead"><h2>🔔 Notifications</h2><button class="btn btn-sm btn-s" onclick="clearNotifs()">Clear</button></div><div id="notifList"></div></div></div>
@@ -863,6 +917,7 @@ body.srch-novoice .mic{display:none!important}
 <nav class="tabbar">
   <button class="tab active" data-tab="home" onclick="go('home')"><span class="i">🏠</span>Home</button>
   <button class="tab" data-tab="wishlist" onclick="go('wishlist')"><span class="i">❤️</span>Wish</button>
+  <button class="tab" data-tab="rewards" onclick="go('rewards')"><span class="i">🎁</span>Rewards</button>
   <button class="tab" data-tab="cart" onclick="openCart()"><span class="i">🛒</span>Cart<span class="tbadge hidden" id="cartBadge">0</span></button>
   <button class="tab" data-tab="orders" onclick="go('orders')"><span class="i">📦</span>Orders</button>
   <button class="tab" data-tab="account" onclick="goAccount()"><span class="i">👤</span>Account</button>
@@ -1399,6 +1454,7 @@ function go(p){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===p));
   window.scrollTo(0,0);
   if(p==='home'){ renderProducts(); updateActiveOrderWidget(); }
+  if(p==='rewards'){ if(typeof updateVisitorWidget==='function') updateVisitorWidget(); if(window.ENGapply) ENGapply(); }
   if(p==='wishlist') renderWishlist();
   if(p==='orders') renderOrders();
   if(p==='notifications') renderNotifs();
@@ -4587,6 +4643,610 @@ updateActiveOrderWidget();
     if(e.key!=='Enter') return;
     var a=box.querySelector('.sg-active'); if(a){ e.preventDefault(); e.stopImmediatePropagation(); a.click(); }
   },true);
+})();
+</script>
+<script>
+/* ===== Search: browser/Daraz style - sab se zyada search hone wale pehle ===== */
+(function(){
+  var si=document.getElementById('searchIn'), box=document.getElementById('suggBox');
+  if(!si||!box||!window.onSearch) return;
+  var CK='sn_search_counts';
+  function esc(t){ return (typeof escapeHtml==='function')?escapeHtml(t):String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function counts(){ try{ return JSON.parse(localStorage.getItem(CK))||{}; }catch(e){ return {}; } }
+  function saveC(o){ try{ localStorage.setItem(CK,JSON.stringify(o)); }catch(e){} }
+  function bump(t){
+    t=(t||'').trim().toLowerCase(); if(t.length<2||t.length>40) return;
+    try{ if(window.snMatch&&!products.some(function(p){return !p.hidden&&window.snMatch(p,t);})) return; }catch(e){}
+    var c=counts(); c[t]=(c[t]||0)+1;
+    var ks=Object.keys(c); if(ks.length>60){ ks.sort(function(a,b){return c[a]-c[b];}).slice(0,ks.length-60).forEach(function(k){delete c[k];}); }
+    saveC(c);
+  }
+  window.snBump=bump;
+  function top(n){ var c=counts(); return Object.keys(c).sort(function(a,b){return c[b]-c[a];}).slice(0,n).map(function(k){return [k,c[k]];}); }
+  /* shuruaati popular lafz: products ke naam aur categories (views ke hisaab se) */
+  function seed(){
+    var out=[], seen={};
+    try{
+      products.filter(function(p){return !p.hidden;}).sort(function(a,b){return ((b.featured?1e6:0)+(b.views||0))-((a.featured?1e6:0)+(a.views||0));})
+        .forEach(function(p){ var k=p.name.toLowerCase(); if(!seen[k]){ seen[k]=1; out.push([k,0]); } });
+      categories.forEach(function(c){ var k=c.name.toLowerCase(); if(!seen[k]){ seen[k]=1; out.push([k,0]); } });
+    }catch(e){}
+    return out;
+  }
+  function setQ(t){ si.value=t; si.dispatchEvent(new Event('input',{bubbles:true})); si.focus(); }
+  function hlq(t,q){
+    var i=t.toLowerCase().indexOf(q); if(i<0) return esc(t);
+    return esc(t.slice(0,i))+'<b>'+esc(t.slice(i,i+q.length))+'</b>'+esc(t.slice(i+q.length));
+  }
+  function termRow(t,q,n,topRow,before){
+    var d=document.createElement('div'); d.className='sg-term'+(topRow?' sg-top':'');
+    d.innerHTML='<span class="tic">'+(topRow?'🔥':'🔎')+'</span><span class="tx">'+(q?hlq(t,q):esc(t))+'</span>'+(n>1?'<span class="cnt">'+n+' baar</span>':'')+'<span class="fill" title="Search box mein likhein">↖</span>';
+    d.addEventListener('click',function(e){
+      if(e.target.closest('.fill')){ e.stopPropagation(); setQ(t); return; }
+      bump(t); si.value=t; si.dispatchEvent(new Event('input',{bubbles:true}));
+      box.classList.remove('show'); si.blur();
+      var g=document.getElementById('prodGrid'); if(g) g.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+    if(before) box.insertBefore(d,before); else box.appendChild(d);
+    return d;
+  }
+  function head(txt,before){ var h=document.createElement('div'); h.className='sg-head'; h.textContent=txt; if(before) box.insertBefore(h,before); else box.appendChild(h); return h; }
+
+  var _prev=window.onSearch;
+  window.onSearch=function(){
+    _prev.apply(this,arguments);
+    if((document.body.dataset.page||'home')!=='home') return;
+    var q=si.value.trim().toLowerCase();
+    if(!q){
+      /* khali box: sab se zyada search hone wale lafz sab se upar */
+      var t=top(6); if(t.length<4){ var have={}; t.forEach(function(x){have[x[0]]=1;}); seed().forEach(function(x){ if(t.length<6&&!have[x[0]]){ t.push(x); have[x[0]]=1; } }); }
+      Array.prototype.slice.call(box.querySelectorAll('.sg-chips')).forEach(function(x){ x.remove(); });
+      var first=box.firstChild;
+      var h=document.createElement('div'); h.className='sg-head'; h.textContent='🔥 Sab se zyada search kiye gaye';
+      box.insertBefore(h,first);
+      t.forEach(function(x,i){ termRow(x[0],'',x[1],i===0&&x[1]>0,first); });
+      if(first){ var sp=document.createElement('div'); sp.className='sg-sep'; box.insertBefore(sp,first); }
+      box.classList.add('show'); return;
+    }
+    /* likhte waqt: browser ki tarah matching lafz, zyada search hone wale pehle */
+    var c=counts(), found={}, list=[];
+    Object.keys(c).forEach(function(k){ if(k.indexOf(q)>=0&&k!==q){ found[k]=1; list.push([k,c[k]]); } });
+    seed().forEach(function(x){ if(x[0].indexOf(q)>=0&&x[0]!==q&&!found[x[0]]){ found[x[0]]=1; list.push([x[0],0]); } });
+    list.sort(function(a,b){ return (b[1]-a[1]) || (a[0].indexOf(q)-b[0].indexOf(q)) || (a[0].length-b[0].length); });
+    list=list.slice(0,5);
+    if(!list.length) return;
+    var anchor=box.querySelector('.sg-track'); anchor=anchor?anchor.nextSibling:box.firstChild;
+    list.forEach(function(x,i){ termRow(x[0],q,x[1],i===0&&x[1]>0,anchor); });
+    var sp=document.createElement('div'); sp.className='sg-sep'; box.insertBefore(sp,anchor);
+  };
+  /* Enter dabane ya product kholne par lafz ginti mein jama ho */
+  si.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!box.querySelector('.sg-active')) bump(si.value); },true);
+  box.addEventListener('click',function(e){
+    var it=e.target.closest('div'); if(!it||it.classList.contains('sg-term')) return;
+    if(si.value.trim()) bump(si.value);
+  },true);
+})();
+</script>
+<script>
+/* ===== Search engine: relevance ranking, typo tolerance, results header, trending ===== */
+(function(){
+  var si=document.getElementById('searchIn'); if(!si||typeof getFiltered!=='function') return;
+  var heading=document.querySelector('#productsSec h2'), HEAD0=heading?heading.textContent:'';
+  function esc(t){ return (typeof escapeHtml==='function')?escapeHtml(t):String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function lev(a,b){ var m=a.length,n=b.length,d=[],i,j; for(i=0;i<=m;i++)d[i]=[i]; for(j=1;j<=n;j++)d[0][j]=j;
+    for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[m][n]; }
+  function words(p){ return ((p.name||'')+' '+(p.cat||'')+' '+(p.label||'')).toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/).filter(Boolean); }
+  function fuzzy(p,q){
+    var ts=q.toLowerCase().split(/\s+/).filter(function(t){return t.length>=3;}); if(!ts.length) return false;
+    var ws=words(p);
+    return ts.every(function(t){ var tol=t.length>=6?2:1; return ws.some(function(w){ return w.indexOf(t)===0||lev(t,w.slice(0,Math.max(t.length,3)))<=tol; }); });
+  }
+  function score(p,q){
+    var n=(p.name||'').toLowerCase(), c=(p.cat||'').toLowerCase(), sc=0;
+    if(n===q) sc+=100; else if(n.indexOf(q)===0) sc+=70; else if(new RegExp('\\b'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(n)) sc+=50; else if(n.indexOf(q)>=0) sc+=30;
+    if(c.indexOf(q)>=0) sc+=15;
+    if((p.desc||'').toLowerCase().indexOf(q)>=0) sc+=5;
+    if(p.stock==='out') sc-=40;
+    return sc+Math.min(10,(p.views||0)/50)+(p.featured?3:0);
+  }
+  var _snm=window.snMatch;
+  window.snMatch=function(p,q){ return (_snm?_snm(p,q):false) || fuzzy(p,q); };
+  var _gf=getFiltered, usedFuzzy=false;
+  window.getFiltered=getFiltered=function(){
+    var q=(si.value||'').toLowerCase().trim(), list=_gf();
+    usedFuzzy=false;
+    if(q){
+      if(typeof activeSort==='undefined'||activeSort==='popular'){ list=list.slice().sort(function(a,b){ return score(b,q)-score(a,q); }); }
+      usedFuzzy=list.length>0 && !list.some(function(p){ return (p.name+' '+(p.cat||'')).toLowerCase().indexOf(q.split(/\s+/)[0])>=0; });
+    }
+    return list;
+  };
+  function trend(n){
+    var out=[], seen={}, c={}; try{ c=JSON.parse(localStorage.getItem('sn_search_counts'))||{}; }catch(e){}
+    Object.keys(c).sort(function(a,b){return c[b]-c[a];}).forEach(function(k){ if(out.length<n){ out.push(k); seen[k]=1; } });
+    try{ products.filter(function(p){return !p.hidden;}).sort(function(a,b){return ((b.featured?1e6:0)+(b.views||0))-((a.featured?1e6:0)+(a.views||0));}).forEach(function(p){ var k=p.name.toLowerCase(); if(out.length<n&&!seen[k]){ out.push(k); seen[k]=1; } }); }catch(e){}
+    return out;
+  }
+  function run(t){
+    if(window.snBump) window.snBump(t);
+    var hd=document.querySelector('header'); if(hd) hd.classList.add('search-open');
+    si.value=t; si.dispatchEvent(new Event('input',{bubbles:true}));
+    var box=document.getElementById('suggBox'); if(box) box.classList.remove('show'); si.blur();
+    var g=document.getElementById('productsSec'); if(g) g.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function strip(){
+    var sec=document.getElementById('productsSec'); if(!sec) return;
+    var el=document.getElementById('trendStrip');
+    if(!el){ el=document.createElement('div'); el.id='trendStrip'; sec.parentNode.insertBefore(el,sec); }
+    var t=trend(8); if(!t.length){ el.style.display='none'; return; } el.style.display='';
+    el.innerHTML='<div class="th">🔥 Trending searches</div><div class="tr">'+t.map(function(x){return '<button>🔎 '+esc(x)+'</button>';}).join('')+'</div>';
+    Array.prototype.forEach.call(el.querySelectorAll('button'),function(b,i){ b.addEventListener('click',function(){ run(t[i]); }); });
+  }
+  var _rp=window.renderProducts;
+  window.renderProducts=renderProducts=function(){
+    _rp.apply(this,arguments);
+    var q=(si.value||'').trim(), g=document.getElementById('prodGrid'), cnt=document.getElementById('prodCount');
+    var old=document.getElementById('resBar'); if(old) old.remove();
+    var ts=document.getElementById('trendStrip'); if(ts) ts.style.display=q?'none':'';
+    if(!q){ if(heading) heading.textContent=HEAD0; return; }
+    if(heading) heading.textContent='Search results';
+    var n=g.querySelectorAll('.card').length;
+    var bar=document.createElement('div'); bar.id='resBar'; bar.className='res-bar';
+    bar.innerHTML='<b>'+(n?n+' result'+(n>1?'s':''):'Koi result nahi')+' for "'+esc(q)+'"</b><button>✕ Search saaf karein</button>';
+    bar.querySelector('button').addEventListener('click',function(){ if(typeof clearSearch==='function') clearSearch(); si.value=''; renderProducts(); });
+    g.parentNode.insertBefore(bar,g);
+    if(n&&usedFuzzy){ var nt=document.createElement('div'); nt.id='resNote'; nt.className='res-note'; nt.textContent='🤔 Exact match nahi mila - milte julte products dikha rahe hain'; bar.after(nt); bar.addEventListener('DOMNodeRemoved',function(){}); }
+    if(!n){
+      g.innerHTML='<div class="res-empty"><div style="font-size:42px">🔍</div><h3>"'+esc(q)+'" nahi mila</h3><p>Spelling check karein ya inmein se koi try karein:</p><div class="tr2">'+trend(6).map(function(x){return '<button>'+esc(x)+'</button>';}).join('')+'</div></div>';
+      Array.prototype.forEach.call(g.querySelectorAll('.tr2 button'),function(b){ b.addEventListener('click',function(){ run(b.textContent); }); });
+    }
+  };
+  /* nayi search par purana note hatao */
+  var _r2=window.renderProducts; window.renderProducts=renderProducts=function(){ var n=document.getElementById('resNote'); if(n) n.remove(); return _r2.apply(this,arguments); };
+  strip(); renderProducts();
+  setTimeout(strip,1500);
+})();
+</script>
+<style>
+#rashanCard{background:linear-gradient(135deg,#34C759,#30B0C7);color:#fff;border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:0 8px 24px rgba(52,199,89,.3)}
+#rashanCard h3{font-size:18px;font-weight:900}#rashanCard p{font-size:12px;opacity:.95;margin:4px 0 12px}
+.rc-row{display:flex;gap:8px}.rc-row input,.rc-row select{flex:1;min-width:0;padding:11px;border-radius:10px;border:none;background:rgba(255,255,255,.95);color:#000}
+#rashanCard .go{width:100%;margin-top:10px;padding:12px;border-radius:12px;background:#fff;color:#0a8f3c;font-weight:800}
+#dropStrip{background:var(--bg2);border:1px solid var(--green);border-radius:14px;padding:12px 14px;margin-bottom:18px;display:none}
+#dropStrip h4{font-size:14px;font-weight:800;color:var(--green);margin-bottom:8px}
+#dropStrip .d{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--border)}
+#dropStrip .d s{color:var(--text3)}#dropStrip .d b{color:var(--green)}
+#rashanModal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:none;align-items:flex-end;justify-content:center}
+#rashanModal.show{display:flex}
+#rashanModal .box{background:var(--bg2);color:var(--text);width:100%;max-width:560px;max-height:88vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:fadeInUp .3s;padding-bottom:env(safe-area-inset-bottom)}
+#rashanModal .hd{padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+#rashanModal .hd h3{font-size:17px;font-weight:800}
+#rashanList{overflow-y:auto;padding:6px 16px}
+.rl{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.rl img{width:42px;height:42px;border-radius:8px;object-fit:cover}.rl .n{flex:1;font-weight:600}.rl .n small{display:block;color:var(--text3);font-weight:400}
+.rl{flex-direction:column;align-items:stretch;gap:6px}
+.rtop{display:flex;align-items:center;gap:10px}.rtop input{width:20px;height:20px;flex:none}.rtop b{white-space:nowrap}
+.rl.off{opacity:.45}
+.rctl{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.rctl button{min-width:34px;height:32px;padding:0 10px;border-radius:10px;background:var(--fill);color:var(--text);font-weight:800;font-size:13px}
+.rctl .q{min-width:22px;text-align:center;font-weight:800}
+.rctl .del{background:rgba(255,59,48,.12);color:var(--red)}
+#rashanTools{padding:10px 16px;border-top:1px solid var(--border);font-size:13px}
+#rashanTools .trow{display:flex;gap:8px;margin-top:8px}
+#rashanTools select,#rashanTools input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text)}
+#rashanTools .trow button{padding:10px 14px;border-radius:10px;background:var(--fill);color:var(--text);font-weight:800;white-space:nowrap}
+#rashanTools summary{font-weight:700;cursor:pointer;color:var(--brand)}
+#rashanOver{font-size:12px;font-weight:700;margin:-6px 0 10px}#rashanOver.over{color:var(--orange)}#rashanOver.ok{color:var(--green)}
+#rashanFoot{padding:14px 16px;border-top:1px solid var(--border)}
+#rashanFoot .t{display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px}
+#rashanFoot button{width:100%;padding:13px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800}
+</style>
+<div id="rashanModal"><div class="box"><div class="hd"><h3>🧺 Aap ka Rashan Basket</h3><button onclick="document.getElementById('rashanModal').classList.remove('show')" style="font-size:18px">✕</button></div><div id="rashanList"></div><div id="rashanTools"><div style="font-weight:700">✏️ Basket edit karein: qty badlein, 🔄 badlo, 🗑 hatao</div><div class="trow"><select id="rashanAdd"></select><button onclick="RPaddItem()">➕ Add</button></div><details style="margin-top:10px"><summary>Budget / family size badlein</summary><div class="trow"><input id="rashanBud" type="number" inputmode="numeric" placeholder="Budget (Rs)" min="100"><select id="rashanFam"><option value="2">1-2 afraad</option><option value="4">3-5 afraad</option><option value="7">6+ afraad</option></select><button onclick="RPrebuild()">🔁 Dobara</button></div></details></div><div id="rashanFoot"><div class="t"><span>Total</span><span id="rashanTotal"></span></div><div id="rashanSave" style="font-size:12px;color:var(--green);margin:-6px 0 10px;font-weight:600"></div><div id="rashanOver"></div><button onclick="RPadd()">🛒 Cart mein daalo</button></div></div></div>
+<script>
+/* ===== NEW: Smart Rashan Planner (budget basket) + Wishlist price-drop alerts ===== */
+(function(){
+  /* Admin > Rewards & Engage > Rashan Planner se edit hone wali settings */
+  var RDEF={on:true,title:'🧺 Smart Rashan Planner',sub:'Budget aur family size batayein — hum aap ke liye poora basket bana dete hain.',btn:'✨ Basket banao',minBudget:100,defBudget:0,defFam:4,qS:1,qM:2,qL:3,sort:'deal',maxItems:0,excl:[],must:[]};
+  function RC(){ var c=Object.assign({},RDEF,(window.settings&&settings.eng&&settings.eng.rashan)||{}); c.excl=Array.isArray(c.excl)?c.excl:[]; c.must=Array.isArray(c.must)?c.must:[]; return c; }
+  window.RPcfg=RC; window.RPdef=RDEF;
+  var basket=[], curB=0, curF=RC().defFam||4;
+  function qtyFor(f){ var c=RC(); return f<=2?c.qS:f<=5?c.qM:c.qL; }
+  function build(budget,fam){
+    var c=RC(), q=Math.max(1,qtyFor(fam)), maxN=c.maxItems>0?c.maxItems:1e9, mustIds=c.must.map(String);
+    var pool=products.filter(function(p){return !p.hidden&&p.stock!=='out'&&p.price>0&&c.excl.indexOf(p.cat||'Other')<0;}), by={}, out=[], total=0;
+    /* admin ke chune hue zaroori items pehle */
+    mustIds.forEach(function(id){ var p=pool.find(function(x){return String(x.id)===id;}); if(!p||out.length>=maxN) return;
+      var n=(total+p.price*q<=budget)?q:(total+p.price<=budget?1:0); if(n){ out.push({p:p,qty:n,on:true}); total+=p.price*n; } });
+    pool=pool.filter(function(p){ return mustIds.indexOf(String(p.id))<0; });
+    pool.forEach(function(p){ (by[p.cat||'Other']=by[p.cat||'Other']||[]).push(p); });
+    Object.keys(by).forEach(function(k){ by[k].sort(function(a,b){ if(c.sort==='cheap') return a.price-b.price; if(c.sort==='exp') return b.price-a.price; var sa=(a.oldPrice>a.price?1:0), sb=(b.oldPrice>b.price?1:0); return sb-sa||a.price-b.price; }); });
+    var cats=Object.keys(by), added=true;
+    while(added&&out.length<maxN){ added=false;
+      cats.forEach(function(k){ if(out.length>=maxN) return; var p=by[k].shift(); if(!p) return;
+        var n=(total+p.price*q<=budget)?q:(total+p.price<=budget?1:0);
+        if(n){ out.push({p:p,qty:n,on:true}); total+=p.price*n; added=true; }
+        else if(by[k].length) added=true; });
+    }
+    return out;
+  }
+  function avail(){ return products.filter(function(p){return !p.hidden&&p.stock!=='out'&&p.price>0;}); }
+  function recalc(){
+    var t=0,s=0; basket.forEach(function(b){ if(b.on){ t+=b.p.price*b.qty; if(b.p.oldPrice>b.p.price) s+=(b.p.oldPrice-b.p.price)*b.qty; } });
+    document.getElementById('rashanTotal').textContent=fmt(t);
+    document.getElementById('rashanSave').textContent=s?('💚 Aap ki bachat: '+fmt(s)):'';
+    var ov=document.getElementById('rashanOver');
+    if(curB){ var over=t>curB; ov.className=over?'over':'ok'; ov.textContent=over?('⚠️ Budget se '+fmt(t-curB)+' zyada'):('✅ Budget mein — '+fmt(curB-t)+' bach rahe hain'); } else { ov.className=''; ov.textContent=''; }
+  }
+  function fillAdd(){
+    var sel=document.getElementById('rashanAdd'), ids={}; basket.forEach(function(b){ ids[b.p.id]=1; });
+    var by={}; avail().forEach(function(p){ if(!ids[p.id]) (by[p.cat||'Other']=by[p.cat||'Other']||[]).push(p); });
+    var h='<option value="">➕ Item chunein…</option>';
+    Object.keys(by).forEach(function(c){ h+='<optgroup label="'+escapeHtml(c)+'">'+by[c].map(function(p){ return '<option value="'+p.id+'">'+escapeHtml(p.name)+' — '+fmt(p.price)+'</option>'; }).join('')+'</optgroup>'; });
+    sel.innerHTML=h;
+  }
+  function render(){
+    var l=document.getElementById('rashanList'), st=l.scrollTop;
+    if(!basket.length) l.innerHTML='<p style="padding:20px;text-align:center;color:var(--text3)">Basket khali hai. Neeche se item add karein ya budget barhayein.</p>';
+    else l.innerHTML=basket.map(function(b,i){ return '<div class="rl'+(b.on?'':' off')+'"><div class="rtop"><input type="checkbox" data-a="t" data-i="'+i+'"'+(b.on?' checked':'')+'><img src="'+(b.p.images&&b.p.images[0]||'')+'" alt=""><span class="n">'+escapeHtml(b.p.name)+'<small>'+escapeHtml(b.p.cat||'')+' • '+fmt(b.p.price)+' × '+b.qty+'</small></span><b>'+fmt(b.p.price*b.qty)+'</b></div><div class="rctl"><button data-a="m" data-i="'+i+'">−</button><span class="q">'+b.qty+'</span><button data-a="p" data-i="'+i+'">+</button><button data-a="s" data-i="'+i+'">🔄 Badlo</button><button class="del" data-a="d" data-i="'+i+'">🗑</button></div></div>'; }).join('');
+    l.scrollTop=st; fillAdd(); recalc();
+  }
+  function swap(b){
+    var ids={}; basket.forEach(function(x){ ids[x.p.id]=1; });
+    var alt=avail().filter(function(p){ return (p.cat||'Other')===(b.p.cat||'Other')&&!ids[p.id]; }).sort(function(x,y){return x.price-y.price;});
+    if(!alt.length){ toast('Is category mein aur item nahi hai'); return; }
+    b.sw=(b.sw||0); b.p=alt[b.sw%alt.length]; b.sw++;
+  }
+  document.getElementById('rashanList').addEventListener('click',function(e){
+    var el=e.target.closest('[data-a]'); if(!el) return; var i=+el.dataset.i, b=basket[i], a=el.dataset.a; if(!b) return;
+    if(a==='t') b.on=el.checked;
+    else if(a==='m'){ if(b.qty>1) b.qty--; }
+    else if(a==='p'){ if(b.qty<20) b.qty++; }
+    else if(a==='d') basket.splice(i,1);
+    else if(a==='s') swap(b);
+    render();
+  });
+  window.RPaddItem=function(){
+    var v=document.getElementById('rashanAdd').value; if(!v){ toast('Pehle item chunein'); return; }
+    var p=products.find(function(x){return String(x.id)===String(v);}); if(!p) return;
+    basket.push({p:p,qty:1,on:true}); render();
+    var l=document.getElementById('rashanList'); l.scrollTop=l.scrollHeight;
+  };
+  window.RPrebuild=function(){
+    var mn=RC().minBudget||100, b=Number(document.getElementById('rashanBud').value); if(!b||b<mn){ toast('Budget kam az kam Rs '+mn+' likhein','error'); return; }
+    curB=b; curF=Number(document.getElementById('rashanFam').value); basket=build(curB,curF); render();
+  };
+  function show(){
+    document.getElementById('rashanBud').value=curB||''; document.getElementById('rashanFam').value=String(curF);
+    render(); document.getElementById('rashanModal').classList.add('show');
+  }
+  window.RPadd=function(){
+    var n=0; basket.forEach(function(b){ if(b.on){ for(var k=0;k<b.qty;k++) addToCart(b.p.id); n++; } });
+    document.getElementById('rashanModal').classList.remove('show');
+    if(n){ toast('🧺 '+n+' items cart mein add ho gaye','success'); openCart(); }
+  };
+  function card(){
+    var home=document.querySelector('#page-rewards .wrap'), bar=document.getElementById('rwBottom'); if(!home||!bar) return;
+    var el=document.getElementById('rashanCard'), c=RC();
+    if(!el){
+      el=document.createElement('div'); el.id='rashanCard';
+      el.innerHTML='<h3 id="rcTitle"></h3><p id="rcSub"></p><div class="rc-row"><input id="rcBudget" type="number" inputmode="numeric" placeholder="Budget (Rs)"><select id="rcFam"><option value="2">1-2 afraad</option><option value="4">3-5 afraad</option><option value="7">6+ afraad</option></select></div><button class="go" id="rcGo"></button>';
+      home.insertBefore(el,bar);
+      document.getElementById('rcGo').onclick=function(){
+        var mn=RC().minBudget||100, b=Number(document.getElementById('rcBudget').value); if(!b||b<mn){ toast('Pehle budget likhein (kam az kam Rs '+mn+')','error'); return; }
+        curB=b; curF=Number(document.getElementById('rcFam').value); basket=build(curB,curF); show();
+      };
+      el.dataset.init='0';
+    }
+    document.getElementById('rcTitle').textContent=c.title||RDEF.title;
+    document.getElementById('rcSub').textContent=c.sub||'';
+    document.getElementById('rcGo').textContent=c.btn||RDEF.btn;
+    document.getElementById('rcBudget').min=c.minBudget||100;
+    if(el.dataset.init==='0'||window._rpForce){ document.getElementById('rcBudget').value=c.defBudget>0?c.defBudget:''; document.getElementById('rcFam').value=String(c.defFam||4); el.dataset.init='1'; window._rpForce=0; }
+  }
+  window.RPcard=function(){ window._rpForce=1; card(); };
+  /* wishlist price-drop alerts */
+  function drops(){
+    var snap={}; try{ snap=JSON.parse(localStorage.getItem('sn_wishprice'))||{}; }catch(e){}
+    var found=[], next={};
+    (wishlist||[]).forEach(function(id){ var p=products.find(function(x){return x.id===id;}); if(!p||p.hidden) return;
+      var old=snap[id]; next[id]=(old!==undefined&&p.price>old)?p.price:(old!==undefined?Math.min(old,p.price):p.price);
+      if(old!==undefined&&p.price<old) found.push({p:p,old:old}); });
+    try{ found.forEach(function(x){ next[x.p.id]=x.old; }); localStorage.setItem('sn_wishprice',JSON.stringify(next)); }catch(e){}
+    return found;
+  }
+  function strip(){
+    var home=document.querySelector('#page-home .wrap'), bar=document.querySelector('#page-home .filterbar'); if(!home||!bar) return;
+    var el=document.getElementById('dropStrip'); if(!el){ el=document.createElement('div'); el.id='dropStrip'; home.insertBefore(el,bar); }
+    var f=drops(); if(!f.length){ el.style.display='none'; return; }
+    el.style.display='block';
+    el.innerHTML='<h4>💰 Wishlist mein price kam ho gayi!</h4>'+f.map(function(x){ return '<div class="d"><span>'+escapeHtml(x.p.name)+'</span><span><s>'+fmt(x.old)+'</s> <b>'+fmt(x.p.price)+'</b></span></div>'; }).join('');
+    if(!window._dropToast){ window._dropToast=1; toast('💰 '+f.length+' wishlist item ki price kam hui!','success'); }
+  }
+  function init(){ card(); strip(); }
+  init(); setTimeout(init,1200);
+})();
+</script>
+<style>
+body.eng-no-rashan #rashanCard,body.eng-no-drop #dropStrip{display:none!important}
+#dailyRewards,#reorderCard{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:18px;box-shadow:var(--shadow)}
+#dailyRewards .dr-top{display:flex;align-items:center;gap:12px}
+#dailyRewards h3{font-size:16px;font-weight:800}#dailyRewards small{color:var(--text3);font-weight:600}
+.dr-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
+.dr-day{aspect-ratio:1;border-radius:12px;background:var(--fill);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--text3)}
+.dr-day.done{background:linear-gradient(135deg,var(--green),#30b350);color:#fff}
+.dr-btns{display:flex;gap:8px;flex-wrap:wrap}
+.dr-btns button{flex:1;min-width:96px;padding:12px 8px;border-radius:12px;font-weight:700;font-size:13px;background:var(--brand);color:#fff}
+.dr-btns .b2{background:linear-gradient(135deg,var(--orange),var(--red))}.dr-btns .b3{background:linear-gradient(135deg,var(--brand2),var(--brand3))}
+.dr-btns button:disabled{opacity:.45}
+.engm{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9000;display:none;place-items:center;padding:20px}
+.engm.show{display:grid}
+.engm .box{background:var(--bg2);color:var(--text);border-radius:22px;padding:22px;text-align:center;max-width:340px;width:100%;animation:scaleIn .3s}
+.engm .main{width:100%;padding:12px;border-radius:12px;background:var(--brand);color:#fff;font-weight:700}
+.engm .x{margin-top:8px;color:var(--text3);font-size:13px}
+.wheelwrap{position:relative;width:240px;height:240px;margin:14px auto}
+#wheel{width:100%;height:100%;border-radius:50%;border:6px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform 4s cubic-bezier(.12,.8,.2,1);position:relative}
+#wheel span{position:absolute;left:50%;top:50%;font-weight:800;font-size:15px;color:#fff;transform-origin:0 0;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pointer{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:28px;z-index:2}
+.scwrap{position:relative;width:260px;height:130px;margin:14px auto;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#FFCC00,#FF9500);display:grid;place-items:center;font-size:22px;font-weight:900;color:#fff;touch-action:none}
+#scCanvas{position:absolute;inset:0;cursor:crosshair}
+#reorderCard{display:none;align-items:center;gap:12px}
+#reorderCard .t{flex:1;font-size:13px}#reorderCard b{font-size:15px;display:block}
+#reorderCard button{padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;font-size:13px}
+</style>
+<div id="spinModal" class="engm"><div class="box"><h2>🎡 Spin & Win</h2><p style="font-size:13px;color:var(--text3)">Roz aik spin — jeetein reward points!</p><div class="wheelwrap"><div class="pointer">▼</div><div id="wheel"></div></div><div id="spinMsg" style="font-weight:800;min-height:24px;margin-bottom:10px"></div><button class="main" id="spinGo" onclick="ENGspin()">SPIN!</button><button class="x" onclick="this.closest('.engm').classList.remove('show')">Band karein</button></div></div>
+<div id="scratchModal" class="engm"><div class="box"><h2>🎫 Scratch Card</h2><p style="font-size:13px;color:var(--text3)">Ungli se ragrein aur inaam dekhein</p><div class="scwrap"><span id="scPrize"></span><canvas id="scCanvas" width="260" height="130"></canvas></div><div id="scMsg" style="font-weight:800;min-height:24px"></div><button class="x" onclick="this.closest('.engm').classList.remove('show')">Band karein</button></div></div>
+<script>
+/* ===== NEW: Rewards hub (Streak + Spin + Scratch) + Reorder, all controlled from Admin > Rewards & Engage ===== */
+(function(){
+  var DEF={spin:{on:true,prizes:[5,10,5,25,10,50,5,15]},scratch:{on:true,prizes:[2,5,10,20,0,50,5]},streak:{on:true,base:2,max:14},rashan:{on:true},drop:{on:true},reorder:{on:true}};
+  var COL=['#007AFF','#AF52DE','#34C759','#FF9500','#FF3B30','#5E5CE6','#30B0C7','#FF2D55','#8E8E93','#FFCC00','#00C7BE','#A2845E'];
+  function cfg(){ var e=(settings&&settings.eng)||{}, o={}; Object.keys(DEF).forEach(function(k){ o[k]=Object.assign({},DEF[k],e[k]||{}); }); return o; }
+  function today(){ return new Date().toISOString().slice(0,10); }
+  function get(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } }
+  function set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function addPoints(n){
+    if(!currentUser){ toast('Points ke liye pehle Sign in karein 🔐','error'); go('account'); return false; }
+    currentUser.points=(currentUser.points||0)+n;
+    try{ var u=users.find(function(x){return x.email===currentUser.email;}); if(u) u.points=currentUser.points; save(); updateAuthUI(); }catch(e){}
+    return true;
+  }
+  function streak(){ var s=get('sn_streak',{last:'',count:0}), y=new Date(Date.now()-864e5).toISOString().slice(0,10); if(s.last!==today()&&s.last!==y) s.count=0; return s; }
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function apply(){ var c=cfg(); document.body.classList.toggle('eng-no-rashan',!c.rashan.on); document.body.classList.toggle('eng-no-drop',!c.drop.on); card(); reorder(); }
+
+  /* --- home rewards card --- */
+  function card(){
+    var c=cfg(), home=document.querySelector('#page-rewards .wrap'), bar=document.getElementById('rwTop'); if(!home||!bar) return;
+    var el=document.getElementById('dailyRewards');
+    if(!c.streak.on&&!c.spin.on&&!c.scratch.on){ if(el) el.remove(); return; }
+    if(!el){ el=document.createElement('div'); el.id='dailyRewards'; home.insertBefore(el,bar); }
+    var s=streak(), done=s.last===today(), n=s.count%7||(s.count&&done?7:0), h='';
+    h+='<div class="dr-top"><span style="font-size:26px">🎁</span><h3>Daily Rewards'+(c.streak.on?'<br><small>🔥 '+s.count+' din ka streak</small>':'')+'</h3></div>';
+    if(c.streak.on){ h+='<div class="dr-days">'; for(var i=1;i<=7;i++) h+='<div class="dr-day'+(i<=n?' done':'')+'">'+(i<=n?'✓':'Day '+i)+'</div>'; h+='</div>'; } else h+='<div style="height:12px"></div>';
+    h+='<div class="dr-btns">';
+    if(c.streak.on) h+='<button id="drCheck" '+(done?'disabled':'')+'>'+(done?'✓ Check-in ho gaya':'✅ Check-in')+'</button>';
+    if(c.spin.on) h+='<button class="b2" id="drSpin" '+(get('sn_spin','')===today()?'disabled':'')+'>🎡 Spin & Win</button>';
+    if(c.scratch.on) h+='<button class="b3" id="drScr" '+(get('sn_scr',{}).claimed===today()?'disabled':'')+'>🎫 Scratch Card</button>';
+    el.innerHTML=h+'</div>';
+    var b;
+    if(b=document.getElementById('drCheck')) b.onclick=function(){ var pts=Math.min(c.streak.base*(s.count+1),c.streak.max); if(!addPoints(pts)) return; s.count++; s.last=today(); set('sn_streak',s); toast('🎉 +'+pts+' points! Streak: '+s.count+' din','success'); card(); };
+    if(b=document.getElementById('drSpin')) b.onclick=function(){ openSpin(c); };
+    if(b=document.getElementById('drScr')) b.onclick=function(){ openScratch(c); };
+  }
+
+  /* --- spin wheel --- */
+  var rot=0, SP=[];
+  function openSpin(c){
+    SP=c.spin.prizes; var w=document.getElementById('wheel'), seg=360/SP.length; w.innerHTML=''; w.style.transition='none'; rot=0; w.style.transform='none'; void w.offsetWidth; w.style.transition='';
+    w.style.background='conic-gradient('+SP.map(function(p,i){return COL[i%COL.length]+' '+i*seg+'deg '+(i+1)*seg+'deg';}).join(',')+')';
+    SP.forEach(function(p,i){ var s=document.createElement('span'); s.textContent=p>0?p:'😅'; s.style.transform='rotate('+(i*seg+seg/2-90)+'deg) translate(70px,-8px)'; w.appendChild(s); });
+    document.getElementById('spinMsg').textContent=''; document.getElementById('spinGo').disabled=false; document.getElementById('spinModal').classList.add('show');
+  }
+  window.ENGspin=function(){
+    if(get('sn_spin','')===today()){ toast('Aaj ka spin ho chuka — kal aayein!'); return; }
+    if(!currentUser){ document.getElementById('spinModal').classList.remove('show'); addPoints(0); return; }
+    var idx=Math.floor(Math.random()*SP.length), seg=360/SP.length, w=document.getElementById('wheel'); document.getElementById('spinGo').disabled=true;
+    rot+=360*5+(360-(idx*seg+seg/2)-(rot%360)); w.style.transform='rotate('+rot+'deg)';
+    setTimeout(function(){ var p=SP[idx]; set('sn_spin',today()); if(p>0) addPoints(p);
+      document.getElementById('spinMsg').textContent=p>0?'🎉 Mubarak! '+p+' points jeet gaye':'😅 Is baar kuch nahi, kal phir try karein'; card(); },4100);
+  };
+
+  /* --- scratch card --- */
+  function openScratch(c){
+    if(!currentUser){ addPoints(0); return; }
+    var st=get('sn_scr',{}); if(st.date!==today()) st={date:today(),prize:pick(c.scratch.prizes),claimed:''}; set('sn_scr',st);
+    var cv=document.getElementById('scCanvas'), g=cv.getContext('2d'), done=false;
+    document.getElementById('scPrize').textContent=st.prize>0?st.prize+' pts 🎉':'😅 Better luck';
+    document.getElementById('scMsg').textContent=''; g.globalCompositeOperation='source-over'; g.fillStyle='#9a9aa0'; g.fillRect(0,0,260,130); g.fillStyle='#fff'; g.font='bold 15px sans-serif'; g.textAlign='center'; g.fillText('✨ Yahan ragrein ✨',130,70);
+    g.globalCompositeOperation='destination-out'; var down=false;
+    function pos(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*260/r.width,(e.clientY-r.top)*130/r.height]; }
+    function erase(e){ if(!down||done) return; var p=pos(e); g.beginPath(); g.arc(p[0],p[1],16,0,7); g.fill(); }
+    function check(){ if(done) return; var d=g.getImageData(0,0,260,130).data, t=0; for(var i=3;i<d.length;i+=64) if(d[i]===0) t++; if(t/(d.length/64)>.4){ done=true; cv.style.display='none';
+      if(st.claimed!==today()){ st.claimed=today(); set('sn_scr',st); if(st.prize>0) addPoints(st.prize); document.getElementById('scMsg').textContent=st.prize>0?'🎉 Aap ne '+st.prize+' points jeete!':'Kal phir koshish karein'; card(); } } }
+    cv.style.display='block'; cv.onpointerdown=function(e){ down=true; cv.setPointerCapture(e.pointerId); erase(e); }; cv.onpointermove=erase; cv.onpointerup=function(){ down=false; check(); };
+    if(st.claimed===today()){ done=true; cv.style.display='none'; document.getElementById('scMsg').textContent='Aaj ka card khul chuka'; }
+    document.getElementById('scratchModal').classList.add('show');
+  }
+
+  /* --- one-tap reorder --- */
+  function reorder(){
+    var c=cfg(), home=document.querySelector('#page-home .wrap'), bar=document.querySelector('#page-home .filterbar'), el=document.getElementById('reorderCard'); if(!home||!bar) return;
+    if(!el){ el=document.createElement('div'); el.id='reorderCard'; home.insertBefore(el,bar); }
+    var em=currentUser?currentUser.email:'guest', mine=(orders||[]).filter(function(o){return o.customerEmail===em&&o.status!=='cancelled';}), last=mine[mine.length-1];
+    if(!c.reorder.on||!last||!last.items||!last.items.length){ el.style.display='none'; return; }
+    el.style.display='flex';
+    el.innerHTML='<span style="font-size:28px">🔁</span><div class="t"><b>Pichla order dobara?</b>'+last.items.length+' items • '+fmt(last.subtotal||last.total)+'</div><button id="roGo">Dobara order</button>';
+    document.getElementById('roGo').onclick=function(){
+      var n=0; last.items.forEach(function(it){ var nm=String(it.name).toLowerCase(), p=products.find(function(x){return x.name.toLowerCase()===nm;})||products.find(function(x){return nm.indexOf(x.name.toLowerCase())===0;});
+        if(p&&!p.hidden&&p.stock!=='out'){ for(var k=0;k<it.qty;k++) addToCart(p.id); n++; } });
+      if(n){ toast('🔁 '+n+' items cart mein add ho gaye','success'); openCart(); } else toast('Ye products ab available nahi hain','error');
+    };
+  }
+
+  /* --- admin tab --- */
+  function sw(id,t,sub){ return '<div class="li"><span class="i">'+t[0]+'</span><div class="t"><strong>'+t.slice(2)+'</strong>'+(sub?'<small>'+sub+'</small>':'')+'</div><label class="sw"><input type="checkbox" id="'+id+'"><span class="sw-sl"></span></label></div>'; }
+  function adminUI(){
+    var ref=document.getElementById('tab-coupons'), menu=document.querySelector('.admin-menu-btn'); if(!ref||!menu) return;
+    var d=document.createElement('div'); d.id='tab-engage'; d.className='hidden';
+    d.innerHTML='<h2>🎁 Rewards & Engage</h2><div class="prbox"><h4>Features on / off</h4><div class="list">'+sw('enSpin','🎡 Spin & Win wheel','Roz aik spin')+sw('enScr','🎫 Scratch Card','Roz aik card')+sw('enStr','🔥 Daily check-in streak')+sw('enRas','🧺 Smart Rashan Planner')+sw('enDrop','💰 Wishlist price-drop alert')+sw('enRe','🔁 Pichla order dobara')+'</div></div>'
+    +'<div class="prbox"><h4>✏️ Inaam edit karein (points, comma se alag — 0 = kuch nahi)</h4><div class="fld"><label>Spin wheel (2 se 12 inaam)</label><input id="enSpinP" placeholder="5,10,5,25,10,50,5,15"></div><div class="fld"><label>Scratch card</label><input id="enScrP" placeholder="2,5,10,20,0,50,5"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fld"><label>Streak: points per din</label><input id="enStB" type="number" min="1"></div><div class="fld"><label>Streak: zyada se zyada</label><input id="enStM" type="number" min="1"></div></div><p class="small">Tip: bara number kam baar aaye is ke liye chhote numbers zyada baar likhein (jaise 5 ko 3 baar).</p><button class="btn btn-p btn-blk mt" onclick="ENGsave()">💾 Save</button></div>'
+    +'<div class="prbox"><h4>🧺 Smart Rashan Planner — edit karein</h4>'
+    +'<div class="fld"><label>Card ka title</label><input id="rpTitle" maxlength="60"></div>'
+    +'<div class="fld"><label>Card ki tafseel (description)</label><textarea id="rpSub" rows="2" maxlength="160"></textarea></div>'
+    +'<div class="fld"><label>Button ka text</label><input id="rpBtn" maxlength="40"></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fld"><label>Kam az kam budget</label><input id="rpMin" type="number" min="1"></div><div class="fld"><label>Default budget (khali = koi nahi)</label><input id="rpBud" type="number" min="0"></div></div>'
+    +'<div class="fld"><label>Default family size</label><select id="rpFam"><option value="2">1-2 afraad</option><option value="4">3-5 afraad</option><option value="7">6+ afraad</option></select></div>'
+    +'<label style="font-size:12px;font-weight:700">Har item ki quantity (family size ke hisaab se)</label><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px"><div class="fld"><label>1-2 afraad</label><input id="rpQS" type="number" min="1" max="20"></div><div class="fld"><label>3-5 afraad</label><input id="rpQM" type="number" min="1" max="20"></div><div class="fld"><label>6+ afraad</label><input id="rpQL" type="number" min="1" max="20"></div></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fld"><label>Basket mein items chunne ka tareeqa</label><select id="rpSort"><option value="deal">Sasti deals pehle</option><option value="cheap">Sab se sasta pehle</option><option value="exp">Mehnga / premium pehle</option></select></div><div class="fld"><label>Zyada se zyada items (0 = unlimited)</label><input id="rpMax" type="number" min="0"></div></div>'
+    +'<div class="fld"><label>🚫 Ye categories basket mein na aayein</label><div id="rpExcl" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>'
+    +'<div class="fld"><label>📌 Zaroori items (har basket mein sab se pehle aayenge)</label><input id="rpFind" placeholder="Search product..." oninput="RPfilterMust()" style="margin-bottom:6px"><div id="rpMust" style="max-height:200px;overflow-y:auto;background:var(--fill);border-radius:10px;padding:6px 10px"></div></div>'
+    +'<button class="btn btn-p btn-blk mt" onclick="ENGsave()">💾 Save Rashan Planner</button><button class="btn btn-s btn-blk mt" onclick="RPreset()">↩️ Default par wapis</button></div>';
+    ref.parentNode.appendChild(d);
+    var btn=document.createElement('button'); btn.className='admin-menu-btn'; btn.onclick=function(){ adminTab('engage',this); }; btn.innerHTML='<span class="icon">🎁</span><span class="label">Rewards & Engage</span>';
+    var hs=document.querySelectorAll('h3'), h=Array.prototype.find.call(hs,function(x){return x.textContent.trim()==='Engagement';});
+    if(h) h.insertAdjacentElement('afterend',btn); else menu.parentNode.appendChild(btn);
+    var _at=window.adminTab; window.adminTab=adminTab=function(tab,b){ _at.apply(this,arguments); d.classList.toggle('hidden',tab!=='engage'); if(tab==='engage') fill(); };
+  }
+  function fill(){ var c=cfg(); function v(i,x){ var e=document.getElementById(i); if(e) e.type==='checkbox'?e.checked=!!x:e.value=x; }
+    v('enSpin',c.spin.on); v('enScr',c.scratch.on); v('enStr',c.streak.on); v('enRas',c.rashan.on); v('enDrop',c.drop.on); v('enRe',c.reorder.on);
+    fillRP(); v('enSpinP',c.spin.prizes.join(',')); v('enScrP',c.scratch.prizes.join(',')); v('enStB',c.streak.base); v('enStM',c.streak.max); }
+  function fillRP(){
+    var c=window.RPcfg?RPcfg():{}; function v(i,x){ var e=document.getElementById(i); if(e) e.value=x; }
+    v('rpTitle',c.title||''); v('rpSub',c.sub||''); v('rpBtn',c.btn||''); v('rpMin',c.minBudget||100); v('rpBud',c.defBudget>0?c.defBudget:''); v('rpFam',String(c.defFam||4));
+    v('rpQS',c.qS||1); v('rpQM',c.qM||2); v('rpQL',c.qL||3); v('rpSort',c.sort||'deal'); v('rpMax',c.maxItems||0);
+    var ex=document.getElementById('rpExcl');
+    if(ex) ex.innerHTML=categories.map(function(k){ return '<label style="display:flex;align-items:center;gap:6px;background:var(--fill);padding:6px 10px;border-radius:50px;font-size:12px"><input type="checkbox" class="rpEx" data-v="'+escapeHtml(k.name)+'"'+((c.excl||[]).indexOf(k.name)>=0?' checked':'')+'>'+(k.icon||'📦')+' '+escapeHtml(k.name)+'</label>'; }).join('')||'<span class="small">Koi category nahi</span>';
+    var mu=document.getElementById('rpMust'), sel=(c.must||[]).map(String);
+    if(mu) mu.innerHTML=products.filter(function(p){return !p.hidden;}).map(function(p){ return '<label class="rpMl" data-n="'+escapeHtml(String(p.name).toLowerCase())+'" style="display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0"><input type="checkbox" class="rpMu" value="'+p.id+'"'+(sel.indexOf(String(p.id))>=0?' checked':'')+'><span style="flex:1">'+escapeHtml(p.name)+'</span><small>'+fmt(p.price)+'</small></label>'; }).join('')||'<span class="small">Koi product nahi</span>';
+    var f=document.getElementById('rpFind'); if(f) f.value='';
+  }
+  window.RPfilterMust=function(){ var q=(document.getElementById('rpFind').value||'').toLowerCase().trim(); document.querySelectorAll('#rpMust .rpMl').forEach(function(l){ l.style.display=(!q||l.dataset.n.indexOf(q)>=0)?'flex':'none'; }); };
+  window.RPreset=function(){
+    if(!confirm('Rashan Planner ki sab settings default par wapis karein?')) return;
+    var e=settings.eng=settings.eng||{}; e.rashan={on:(e.rashan&&e.rashan.on)!==false};
+    save(); fillRP(); apply(); if(window.RPcard) RPcard(); toast('Default settings bahal ho gayin ✓','success');
+  };
+  function nums(s,d){ var a=String(s).split(',').map(function(x){return Math.max(0,Math.floor(Number(x.trim())));}).filter(function(x){return !isNaN(x);}); return a.length>=2&&a.length<=(d===1?30:12)?a:null; }
+  window.ENGsave=function(){
+    function ck(i){ return document.getElementById(i).checked; }
+    var sp=nums(document.getElementById('enSpinP').value), sc=nums(document.getElementById('enScrP').value,1);
+    if(!sp||!sc){ toast('Spin mein 2-12 aur scratch mein kam az kam 2 numbers likhein','error'); return; }
+    var b=Math.max(1,Number(document.getElementById('enStB').value)||2), m=Math.max(b,Number(document.getElementById('enStM').value)||14);
+    function n(i,d,lo,hi){ var x=Math.floor(Number(document.getElementById(i).value)); if(isNaN(x)) x=d; return Math.min(hi,Math.max(lo,x)); }
+    function t(i,d){ var x=String(document.getElementById(i).value||'').trim(); return x||d; }
+    var D=window.RPdef||{};
+    var ras={on:ck('enRas'),title:t('rpTitle',D.title),sub:String(document.getElementById('rpSub').value||'').trim(),btn:t('rpBtn',D.btn),
+      minBudget:n('rpMin',100,1,1e7),defBudget:n('rpBud',0,0,1e7),defFam:Number(document.getElementById('rpFam').value)||4,
+      qS:n('rpQS',1,1,20),qM:n('rpQM',2,1,20),qL:n('rpQL',3,1,20),sort:document.getElementById('rpSort').value||'deal',maxItems:n('rpMax',0,0,200),
+      excl:Array.prototype.map.call(document.querySelectorAll('.rpEx:checked'),function(x){return x.dataset.v;}),
+      must:Array.prototype.map.call(document.querySelectorAll('.rpMu:checked'),function(x){return x.value;})};
+    settings.eng={spin:{on:ck('enSpin'),prizes:sp},scratch:{on:ck('enScr'),prizes:sc},streak:{on:ck('enStr'),base:b,max:m},rashan:ras,drop:{on:ck('enDrop')},reorder:{on:ck('enRe')}};
+    save(); apply(); if(window.RPcard) RPcard(); toast('Settings save ho gayi ✓','success');
+  };
+  window.ENGapply=apply;
+  adminUI(); apply(); setTimeout(apply,1300);
+})();
+</script>
+
+<script>
+/* ===== NEW: Website Editor (Admin > Website Editor) — tab bar, headings, buttons, show/hide sections ===== */
+(function(){
+  var TABS=[['home','Home'],['wishlist','Wish'],['rewards','Rewards'],['orders','Orders'],['account','Account']];
+  var GRP=[
+   ['📝 Page headings',[['h_home','Home: products heading','#productsSec h2'],['h_rewards','Rewards page heading','#rwHead h2'],['h_wish','Wishlist heading','#page-wishlist .shead h2'],['h_orders','My Orders heading','#page-orders .shead h2'],['h_notif','Notifications heading','#page-notifications .shead h2'],['h_track','Track Order heading','#page-track .shead h2'],['h_acc','Account heading','#page-account .shead h2']]],
+   ['🔘 Buttons & labels',[['b_hero','Hero button (Shop Now)','.hero button'],['b_pill','Rewards strip (home)','.rw-pill span'],['b_sale','Filter: Sale button','.filterbar .fbtn:nth-child(3)'],['b_new','Filter: New button','.filterbar .fbtn:nth-child(4)'],['b_flt','Filter: Filters button','.filterbar .fbtn:nth-child(1)']]],
+   ['👤 Account page labels',[['a_orders','My Orders row',"#page-account .li[onclick=\"go('orders')\"] strong"],['a_track','Track Order row',"#page-account .li[onclick=\"go('track')\"] strong"],['a_wish','Wishlist row',"#page-account .li[onclick=\"go('wishlist')\"] strong"],['a_faq','FAQ row','#page-account .li[onclick="openFaq()"] strong'],['a_dark','Dark Mode row','#page-account .li:has(#darkSw) strong'],['a_lang','Language row','#page-account .li[onclick="toggleLang()"] strong']]]];
+  var SHOW=[['v_hero','Hero banner (Shop Smarter...)','.hero'],['v_pill','Rewards strip (home)','.rw-pill'],['v_filter','Filter / Sale / New bar','.filterbar'],['v_sale','Sale button','.filterbar .fbtn:nth-child(3)'],['v_new','New button','.filterbar .fbtn:nth-child(4)'],['v_atrack','Account: Track Order row',"#page-account .li[onclick=\"go('track')\"]"],['v_afaq','Account: FAQ row','#page-account .li[onclick="openFaq()"]'],['v_alang','Account: Language row','#page-account .li[onclick="toggleLang()"]'],['v_adark','Account: Dark Mode row','#page-account .li:has(#darkSw)']];
+  var DEF={};
+  function q(sel){ try{ return document.querySelector(sel); }catch(e){ return null; } }
+  function tnode(el){ for(var i=el.childNodes.length-1;i>=0;i--){ var n=el.childNodes[i]; if(n.nodeType===3&&n.textContent.trim()) return n; } }
+  function getT(k,sel,tab){ var el=q(sel); if(!el) return ''; if(!(k in DEF)) DEF[k]=tab?((tnode(el)||{}).textContent||'').trim():el.textContent.trim(); return DEF[k]; }
+  function setT(k,sel,tab,val){
+    var el=q(sel); if(!el) return; getT(k,sel,tab); var v=(val&&String(val).trim())?String(val).trim():DEF[k];
+    if(tab){ var n=tnode(el); if(n) n.textContent=v; } else if(el.textContent.trim()!==v) el.textContent=v;
+  }
+  function T(){ return (window.settings&&settings.txt)||{}; }
+  function apply(){
+    var o=T();
+    TABS.forEach(function(t){ var b='.tab[data-tab="'+t[0]+'"]';
+      setT('te_'+t[0],b+' .i',0,o['te_'+t[0]]); setT('tt_'+t[0],b,1,o['tt_'+t[0]]);
+      var el=q(b); if(el) el.style.display=(o['ts_'+t[0]]===0)?'none':''; });
+    GRP.forEach(function(g){ g[1].forEach(function(r){ setT(r[0],r[2],0,o[r[0]]); }); });
+    SHOW.forEach(function(r){ var el=q(r[2]); if(el) el.style.display=(o[r[0]]===0)?'none':''; });
+  }
+  /* --- admin tab --- */
+  function inp(id,l,ph,extra){ return '<div class="fld"'+(extra||'')+'><label>'+l+'</label><input id="tx_'+id+'" maxlength="60" placeholder="'+escapeHtml(ph||'')+'"></div>'; }
+  function build(){
+    var h='<h2>🖊️ Website Editor</h2><p class="small" style="margin-bottom:12px">Jo text khali chhorenge wo default rahega. Save dabate hi website par change lag jata hai.</p>';
+    h+='<div class="prbox"><h4>📱 Neeche wali tab bar</h4>'+TABS.map(function(t){ return '<div style="display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:end;margin-bottom:6px"><div class="fld"><label>Icon</label><input id="tx_te_'+t[0]+'" maxlength="4"></div><div class="fld"><label>'+t[1]+' tab ka naam</label><input id="tx_tt_'+t[0]+'" maxlength="14"></div><label style="display:flex;gap:6px;align-items:center;font-size:12px;padding-bottom:14px"><input type="checkbox" id="tx_ts_'+t[0]+'"> Show</label></div>'; }).join('')+'</div>';
+    GRP.forEach(function(g){ h+='<div class="prbox"><h4>'+g[0]+'</h4>'+g[1].map(function(r){ return inp(r[0],r[1]); }).join('')+'</div>'; });
+    h+='<div class="prbox"><h4>👁️ Sections dikhayen / chhupayen</h4><div class="list">'+SHOW.map(function(r){ return '<div class="li"><div class="t"><strong>'+r[1]+'</strong></div><label class="sw"><input type="checkbox" id="tx_'+r[0]+'"><span class="sw-sl"></span></label></div>'; }).join('')+'</div></div>';
+    h+='<button class="btn btn-p btn-blk mt" onclick="TXTsave()">💾 Save Website Editor</button><button class="btn btn-s btn-blk mt" onclick="TXTreset()">↩️ Sab default par wapis</button>';
+    return h;
+  }
+  function fill(){
+    var o=T(); function v(id,x,ph){ var e=document.getElementById('tx_'+id); if(!e) return; if(e.type==='checkbox') e.checked=(x!==0); else { e.value=x||''; if(ph!==undefined) e.placeholder=ph; } }
+    TABS.forEach(function(t){ var b='.tab[data-tab="'+t[0]+'"]'; v('te_'+t[0],o['te_'+t[0]],getT('te_'+t[0],b+' .i',0)); v('tt_'+t[0],o['tt_'+t[0]],getT('tt_'+t[0],b,1)); v('ts_'+t[0],o['ts_'+t[0]]); });
+    GRP.forEach(function(g){ g[1].forEach(function(r){ v(r[0],o[r[0]],getT(r[0],r[2],0)); }); });
+    SHOW.forEach(function(r){ v(r[0],o[r[0]]); });
+  }
+  window.TXTsave=function(){
+    var o={}; function val(id){ var e=document.getElementById('tx_'+id); return e?String(e.value||'').trim():''; } function on(id){ var e=document.getElementById('tx_'+id); return !e||e.checked; }
+    TABS.forEach(function(t){ ['te_','tt_'].forEach(function(p){ var x=val(p+t[0]); if(x) o[p+t[0]]=x; }); if(!on('ts_'+t[0])) o['ts_'+t[0]]=0; });
+    GRP.forEach(function(g){ g[1].forEach(function(r){ var x=val(r[0]); if(x) o[r[0]]=x; }); });
+    SHOW.forEach(function(r){ if(!on(r[0])) o[r[0]]=0; });
+    if(!TABS.some(function(t){ return o['ts_'+t[0]]!==0; })){ toast('Kam az kam aik tab dikhana zaroori hai','error'); return; }
+    settings.txt=o; save(); apply(); toast('Website changes save ho gayin ✓','success');
+  };
+  window.TXTreset=function(){ if(!confirm('Website Editor ki sab settings default par wapis karein?')) return; settings.txt={}; save(); apply(); fill(); toast('Default bahal ho gaya ✓','success'); };
+  function adminUI(){
+    var ref=document.getElementById('tab-editor'), menu=document.querySelector('.admin-menu-btn'); if(!ref||!menu||document.getElementById('tab-txt')) return;
+    var d=document.createElement('div'); d.id='tab-txt'; d.className='hidden'; d.innerHTML=build(); ref.parentNode.appendChild(d);
+    var btn=document.createElement('button'); btn.className='admin-menu-btn'; btn.onclick=function(){ adminTab('txt',this); }; btn.innerHTML='<span class="icon">🖊️</span><span class="label">Website Editor</span>';
+    var eb=document.querySelector('.admin-menu-btn[onclick*="\'editor\'"]'); if(eb) eb.insertAdjacentElement('afterend',btn); else menu.parentNode.appendChild(btn);
+    var _at=window.adminTab; window.adminTab=adminTab=function(tab,b){ _at.apply(this,arguments); d.classList.toggle('hidden',tab!=='txt'); if(tab==='txt') fill(); };
+  }
+  /* website par dobara lagao jab page / settings badle */
+  ['go','applySettings','toggleLang'].forEach(function(n){ var f=window[n]; if(typeof f!=='function') return; window[n]=function(){ var r=f.apply(this,arguments); try{ apply(); }catch(e){} return r; }; });
+  adminUI(); apply(); setTimeout(apply,600); setTimeout(apply,1800);
+})();
+</script>
+<style>
+/* sheet fix: bara touch area, background scroll lock, drag-to-close */
+.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet .handle{position:relative;width:100%;height:28px;margin:0;background:none;border-radius:0;touch-action:none;cursor:grab}
+.sheet .handle::before{content:"";position:absolute;left:50%;top:10px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--text3,#aaa);opacity:.5}
+.sheet .sh{touch-action:none}
+body.sheet-lock{position:fixed;left:0;right:0;width:100%;top:var(--lockY,0);overflow:hidden}
+</style>
+<script>
+(function(){
+  var y=0, locked=false;
+  function want(){ return !!document.querySelector('.sheet.show'); }
+  function sync(){
+    var w=want(); if(w===locked) return; locked=w;
+    if(w){ y=window.pageYOffset||document.documentElement.scrollTop||0; document.body.style.setProperty('--lockY',(-y)+'px'); document.body.classList.add('sheet-lock'); }
+    else { document.body.classList.remove('sheet-lock'); document.body.style.removeProperty('--lockY'); window.scrollTo({top:y,left:0,behavior:'instant'}); }
+  }
+  new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+  /* drag handle / header neeche kheench kar sheet band karo */
+  var sh=null, sy=0, dy=0, t0=0;
+  document.addEventListener('touchstart',function(e){
+    var el=e.target.closest&&e.target.closest('.sheet .handle, .sheet .sh'); if(!el||e.target.closest('button,input,select,a')) return;
+    sh=el.closest('.sheet'); sy=e.touches[0].clientY; dy=0; t0=Date.now(); sh.style.transition='none';
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!sh) return; dy=Math.max(0,e.touches[0].clientY-sy); sh.style.transform='translateY('+dy+'px)'; if(e.cancelable) e.preventDefault();
+  },{passive:false});
+  function end(){
+    if(!sh) return; var el=sh, fast=dy/Math.max(1,Date.now()-t0)>0.6; sh=null;
+    el.style.transition=''; el.style.transform='';
+    if(dy>100||(fast&&dy>30)){ if(typeof closeSheets==='function') closeSheets(); else el.classList.remove('show'); }
+    dy=0;
+  }
+  document.addEventListener('touchend',end,{passive:true}); document.addEventListener('touchcancel',end,{passive:true});
+  /* backdrop par kheenchne se peeche ka page na hile */
+  var bd=document.getElementById('backdrop'); if(bd) bd.addEventListener('touchmove',function(e){ if(e.cancelable) e.preventDefault(); },{passive:false});
 })();
 </script>
 </body>
