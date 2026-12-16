@@ -5805,5 +5805,15 @@ body.sheet-lock{position:fixed;left:0;right:0;width:100%;top:var(--lockY,0);over
   designUpd(); setTimeout(all,900); setTimeout(all,2500);
 })();
 </script>
+<style>
+/* FIX: admin panel scroll */
+body.admin-mode .page.active{overflow-x:clip;animation:none}
+.admin-sidebar{overscroll-behavior:auto}
+#adminContent,.admin-content>div{scroll-margin-top:90px}
+@media(max-width:899px){
+  .admin-sidebar{overflow:visible!important;height:auto;max-height:none!important}
+  .admin-content{padding:14px}
+}
+</style>
 </body>
 </html>
