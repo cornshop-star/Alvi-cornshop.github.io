@@ -5815,5 +5815,97 @@ body.admin-mode .page.active{overflow-x:clip;animation:none}
   .admin-content{padding:14px}
 }
 </style>
+<script>
+/* ============ REAL VISITOR LOG: link par koi bhi aaye (bina login) to Admin > Visit Log mein nazar aaye ============ */
+(function(){
+  var NOT=function(){ try{return localStorage.getItem('sn_noTrack')==='1';}catch(e){return false;} };
+  var BOT=/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|headless|lighthouse|pingdom|curl|wget|python|axios|monitor/i;
+  function base(){ return (typeof CLOUD_DB!=='undefined'&&CLOUD_DB)?String(CLOUD_DB).replace(/\/+$/,''):''; }
+  function adminOpen(){ var p=document.getElementById('adminPanel'); return !!(p&&!p.classList.contains('hidden')); }
+  function esc(s){ return (typeof escapeHtml==='function')?escapeHtml(String(s==null?'':s)):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+
+  /* ---- 1) Visit record karna (har customer ke browser mein) ---- */
+  setInterval(function(){ if(adminOpen()) ls('sn_noTrack','1'); },1500);   /* admin ka apna device count nahi hoga */
+  function ua(){
+    var u=navigator.userAgent||'', os='Other', br='Other';
+    if(/Android/i.test(u)) os='Android'; else if(/iPhone|iPad|iPod/i.test(u)) os='iOS'; else if(/Windows/i.test(u)) os='Windows'; else if(/Mac OS/i.test(u)) os='Mac'; else if(/Linux/i.test(u)) os='Linux';
+    if(/Edg\//.test(u)) br='Edge'; else if(/OPR\/|Opera/.test(u)) br='Opera'; else if(/SamsungBrowser/.test(u)) br='Samsung'; else if(/FBAN|FBAV/.test(u)) br='Facebook app'; else if(/Instagram/.test(u)) br='Instagram app'; else if(/Chrome\//.test(u)) br='Chrome'; else if(/Firefox\//.test(u)) br='Firefox'; else if(/Safari\//.test(u)) br='Safari';
+    return {os:os,br:br,dev:/Mobi|Android|iPhone|iPad/i.test(u)?'Mobile':'Desktop'};
+  }
+  function track(){
+    var b=base(); if(!b||NOT()||adminOpen()||BOT.test(navigator.userAgent||'')) return;
+    var now=Date.now(), last=+ls('sn_lastVisit')||0;
+    if(now-last<30*60*1000) return;                 /* reload par dobara nahi, 30 min ke baad nayi visit */
+    ls('sn_lastVisit',String(now));
+    var vid=ls('sn_vid'), ret=!!vid; if(!vid){ vid=Math.random().toString(36).slice(2,10); ls('sn_vid',vid); }
+    var a=ua(), rec={t:now,vid:vid,ret:ret,page:(location.pathname||'/')+(location.hash||''),ref:document.referrer||'',dev:a.dev,os:a.os,br:a.br,scr:screen.width+'x'+screen.height,lang:navigator.language||'',tz:(Intl.DateTimeFormat().resolvedOptions().timeZone)||''};
+    function send(){ try{ fetch(b+'/visits.json',{method:'POST',body:JSON.stringify(rec)}).catch(function(){}); }catch(e){} }
+    var done=false, to=setTimeout(function(){ if(!done){done=true;send();} },3500);
+    try{ fetch('https://ipapi.co/json/').then(function(r){return r.json();}).then(function(g){ if(done) return; done=true; clearTimeout(to); rec.city=g.city||''; rec.country=g.country_name||''; rec.ip=g.ip||''; rec.isp=g.org||''; send(); }).catch(function(){ if(!done){done=true;clearTimeout(to);send();} }); }catch(e){ if(!done){done=true;clearTimeout(to);send();} }
+  }
+  setTimeout(track,4000);
+
+  /* ---- 2) Admin: Visit Log tab ---- */
+  var list=[], loaded=false, busy=false;
+  function ago(t){ var s=Math.max(1,Math.round((Date.now()-t)/1000)); if(s<60) return s+' sec pehle'; var m=Math.round(s/60); if(m<60) return m+' min pehle'; var h=Math.round(m/60); if(h<24) return h+' ghante pehle'; return Math.round(h/24)+' din pehle'; }
+  function seen(){ return +ls('sn_vseen')||0; }
+  function badge(){
+    var n=list.filter(function(v){return v.t>seen();}).length, e=document.getElementById('vlBadge');
+    if(e){ e.textContent=n; e.classList.toggle('hidden',n===0); }
+  }
+  function render(){
+    var el=document.getElementById('vlBody'); if(!el) return;
+    var day=new Date(); day.setHours(0,0,0,0);
+    var today=list.filter(function(v){return v.t>=day.getTime();}), uniq={}; list.forEach(function(v){uniq[v.vid]=1;});
+    var live=list.filter(function(v){return Date.now()-v.t<5*60*1000;}).length;
+    var st=function(n,l,c){return '<div style="background:var(--fill);border-radius:12px;padding:12px;text-align:center"><div style="font-size:24px;font-weight:900;color:'+c+'">'+n+'</div><div class="small">'+l+'</div></div>';};
+    var h='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">'+st(today.length,'Aaj ki visits','#10b981')+st(list.length,'Kul (aakhri '+list.length+')','var(--brand)')+st(Object.keys(uniq).length,'Alag log (devices)','#FF9500')+st(live,'Pichle 5 min mein','#FF3B30')+'</div>';
+    if(!list.length) h+='<p class="small text-c" style="padding:24px 0">Abhi tak koi visit record nahi hui. Apna link kisi dusre phone/browser mein khol kar dekhein.</p>';
+    h+=list.slice(0,150).map(function(v){
+      var place=[v.city,v.country].filter(Boolean).join(', ')||'Location maloom nahi';
+      var src=v.ref?(function(){try{return new URL(v.ref).hostname;}catch(e){return v.ref;}})():'Seedha link / WhatsApp';
+      return '<div class="li" style="align-items:flex-start"><span class="i">'+(v.dev==='Mobile'?'📱':'💻')+'</span><div class="t"><strong>'+esc(place)+(v.ret?' <span style="font-size:10px;background:var(--fill);padding:2px 6px;border-radius:50px">dobara aya</span>':' <span style="font-size:10px;background:#10b981;color:#fff;padding:2px 6px;border-radius:50px">naya</span>')+'</strong><small>'+esc(v.br)+' • '+esc(v.os)+' • '+esc(v.scr||'')+(v.ip?' • IP '+esc(v.ip):'')+'</small><small>Kahan se: '+esc(src)+'</small><small>'+ago(v.t)+' — '+esc(new Date(v.t).toLocaleString())+'</small></div></div>';
+    }).join('');
+    el.innerHTML=h; badge();
+  }
+  async function load(quiet){
+    var b=base(); if(!b||busy) return; busy=true;
+    try{
+      var r=await fetch(b+'/visits.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=300');
+      if(!r.ok){ var el=document.getElementById('vlBody'); if(el) el.innerHTML='<p class="small" style="color:var(--red)">❌ Firebase ('+r.status+') — Firebase Rules mein "visits" par read/write allow karein.</p>'; busy=false; return; }
+      var d=await r.json()||{}, arr=Object.keys(d).map(function(k){var v=d[k]||{};v._k=k;return v;}).filter(function(v){return v.t;}).sort(function(a,b){return b.t-a.t;});
+      var prevMax=list.length?list[0].t:0, fresh=arr.filter(function(v){return v.t>prevMax;});
+      list=arr;
+      if(loaded&&fresh.length){
+        var tab=document.getElementById('tab-visits'), open=tab&&!tab.classList.contains('hidden');
+        if(!open){ var f=fresh[0]; try{ toast('👀 Naya visitor'+(f.city?' — '+f.city:'')+' ('+f.dev+')','success'); }catch(e){} }
+        else ls('sn_vseen',String(arr[0].t));
+      }
+      if(!loaded&&!seen()) ls('sn_vseen',String(arr.length?arr[0].t:Date.now()));
+      loaded=true; render();
+    }catch(e){}
+    busy=false;
+  }
+  window.vlClear=async function(){
+    if(!confirm('Saari visit history delete kar dein?')) return;
+    try{ await fetch(base()+'/visits.json',{method:'DELETE'}); list=[]; render(); toast('Deleted'); }catch(e){}
+  };
+  window.vlRefresh=function(){ load(); toast('Refresh ✓'); };
+  function ui(){
+    var ref=document.getElementById('tab-coupons'), first=document.querySelector('.admin-menu-btn'); if(!ref||!first||document.getElementById('tab-visits')) return;
+    var d=document.createElement('div'); d.id='tab-visits'; d.className='hidden';
+    d.innerHTML='<h2>🚶 Visit Log</h2><p class="small" style="margin-bottom:12px">Jo bhi aap ke link par aaye (bina login) yahan nazar aata hai. Naya visitor aane par ye admin panel khula ho to alert aata hai. Aap ka apna device count nahi hota.</p><div class="flex" style="gap:8px;margin-bottom:12px"><button class="btn btn-p btn-sm" onclick="vlRefresh()">🔄 Refresh</button><button class="btn btn-s btn-sm" onclick="vlClear()" style="color:var(--red)">🗑️ History saaf</button></div><div id="vlBody"></div>';
+    ref.parentNode.appendChild(d);
+    var btn=document.createElement('button'); btn.className='admin-menu-btn'; btn.onclick=function(){ adminTab('visits',this); };
+    btn.innerHTML='<span class="icon">🚶</span><span class="label">Visit Log</span><span class="badge-count hidden" id="vlBadge">0</span>';
+    first.insertAdjacentElement('afterend',btn);
+    var _at=window.adminTab; window.adminTab=adminTab=function(tab,b){ _at.apply(this,arguments); d.classList.toggle('hidden',tab!=='visits'); if(tab==='visits'){ render(); load(); if(list.length) ls('sn_vseen',String(list[0].t)); badge(); } };
+  }
+  ui();
+  setInterval(function(){ if(adminOpen()&&!document.hidden) load(); },8000);
+  setInterval(function(){ if(adminOpen()&&!loaded) load(); },2000);
+})();
+</script>
 </body>
 </html>
